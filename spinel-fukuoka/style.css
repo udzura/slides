@@ -93,10 +93,6 @@
 .fine { position: absolute; left: 0; right: 0; bottom: 3px; font-size: 13px; line-height: 1.5; }
 .wardite-head { padding-top: 36px; }
 .wardite-head h1 { margin: 10px 0 14px; color: var(--red); }
-.file-flow { display: flex; align-items: center; justify-content: space-between; gap: 16px; border-block: 2px solid; padding: 20px 0; margin-top: 39px; }
-.file-flow code, .file-flow b { font: 27px var(--mono); }
-.file-flow strong { padding: 11px 22px; background: var(--blue); color: var(--paper); font: 800 40px var(--display); }
-.file-flow span { font-size: 33px; }
 .chart-title { padding-top: 32px; font-size: 66px; }
 .mix { display: grid; grid-template-columns: 34% 1fr; gap: 28px; align-items: center; margin-top: 30px; min-height: 232px; }
 .metric { display: flex; flex-direction: column; gap: 13px; }
@@ -170,9 +166,8 @@
 .lanes > div { padding-left: 22px; }
 .console { border-radius: 16px; border: 3px solid var(--navy); box-shadow: 5px 6px #ff79b9; }
 .demo { border-color: #ab93ff; }
-.instruction-strip code, .fold strong, .file-flow strong { border: 2px solid var(--navy); border-radius: 10px; box-shadow: 3px 3px var(--navy); }
+.instruction-strip code, .fold strong { border: 2px solid var(--navy); border-radius: 10px; box-shadow: 3px 3px var(--navy); }
 .instruction-strip code { background: #d8c6ff; }
-.file-flow strong { background: var(--blue); }
 .blue .fold strong { color: var(--navy); }
 .metric strong { color: #ff85c1; }
 .yellow .metric strong { color: #a38bff; }
@@ -191,7 +186,38 @@
 .cheer-star::after { inset: 7px; background: #69edda; }
 .chorus .qualifier { padding: 5px 12px; border-radius: 6px; background: var(--paper); }
 .poster:has(.news) { background: #fffaf1; }
-.poster:has(.news)::before { opacity: .08; }
+.poster:has(.news)::before {
+  mask-image: none; opacity: 1;
+  background: radial-gradient(ellipse at 50% 43%, #353042, #171524 58%, #090910);
+}
+.news { color: #f5efe9; }
+.news .dead { color: #ff5864; }
+@media (prefers-reduced-motion: no-preference) {
+  .poster.playing:has(.news)::before { animation: lights-out 1.22s both; }
+  .playing .news { animation: bad-news 1.22s both; }
+  .slidev-page .poster.playing .stage .news h1 { animation: headline-drop .65s ease-in both; }
+  .playing .news .dead { animation: red-ink 1.22s both; }
+}
+@keyframes lights-out {
+  0%, 47% { opacity: 0; }
+  68% { opacity: .91; }
+  100% { opacity: 1; }
+}
+@keyframes bad-news {
+  0%, 47% { color: #241642; transform: none; }
+  55% { transform: translate(4px,7px) rotate(.4deg); }
+  62% { transform: translate(-3px,-3px) rotate(-.25deg); }
+  70%, 100% { color: #f5efe9; transform: none; }
+}
+@keyframes headline-drop {
+  0%, 40% { opacity: 0; transform: translateY(-22px) scale(1.13); }
+  90% { opacity: 1; transform: translateY(2px) scale(1); }
+  100% { transform: none; }
+}
+@keyframes red-ink {
+  0%, 47% { color: #bc1433; }
+  72%, 100% { color: #ff5864; }
+}
 @keyframes punch-in {
   0% { opacity: .25; transform: translateY(13px) scale(.93,1.05); }
   65% { opacity: 1; transform: translateY(-3px) scale(1.025,.985); }
@@ -210,7 +236,7 @@
 
 .cover-copy { top: 82px; }
 .cover-copy h1 { font-size: 94px; }
-.news .dead { color: #cb1639; }
+
 .compile-title { font-size: 64px; }
 .demo .version-output {
   width: fit-content; margin-top: 7px; padding: 0 17px;
@@ -221,9 +247,6 @@
 .chorus .rhyming span { color: #62f4e6; }
 .startup-bars .track { height: 16px; }
 @media (prefers-reduced-motion: no-preference) {
-  .playing .file-flow code { animation: wasm-load 1.35s ease-in-out both; }
-  .playing .file-flow strong { animation: execute .52s 1s ease-out both; }
-  .playing .file-flow b { animation: punch-in .45s 1.48s both; }
   .playing .instruction-strip code { animation: translate-op 1.45s ease-in-out both; }
   .playing .instruction-strip code:nth-child(2) { animation-delay: .13s; }
   .playing .instruction-strip code:nth-child(3) { animation-delay: .26s; }
@@ -236,13 +259,6 @@
   .slidev-page .poster.playing .startup-bars .bar-row:nth-child(3) .track > div { animation-delay: .48s; }
   .slidev-page .poster .startup-bars .bar-row.slidev-vclick-hidden .track > div { animation: none; }
 }
-@keyframes wasm-load {
-  0%, 15% { transform: none; }
-  77% { transform: translateX(330px) scale(.3); opacity: 0; }
-  78% { transform: none; opacity: 0; }
-  100% { opacity: 1; }
-}
-@keyframes execute { 50% { transform: scale(1.15); background: #ae1960; } }
 @keyframes translate-op {
   0%, 35% { transform: none; }
   74% { transform: translateY(50px) scale(.4); opacity: 0; }

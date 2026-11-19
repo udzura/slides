@@ -2,9 +2,10 @@
 theme: default
 title: Road (Load) to Miyazaki
 author: Uchio Kondo (@udzura)
-info: A five-minute Fukuoka lightning talk about Spinel and Wardite.
+info: A five-minute trip from Fukuoka to Miyazaki.
 layout: poster
 ink: blue
+travel: true
 burst: cover-pop
 defaults:
   layout: poster
@@ -20,15 +21,15 @@ drawings:
 presenter: true
 record: false
 mdc: true
-favicon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50"><path fill="red" d="M1 17 12 4h26l11 13-24 29z"/></svg>'
+favicon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50"><circle cx="25" cy="25" r="21" fill="gold" stroke="navy" stroke-width="3"/></svg>'
 ---
 
 <div class="cover-copy">
 <h1>Road <em>(Load)</em><br>to Miyazaki</h1>
-<p>A Ruby compiler called Spinel</p>
+<p>Fukuoka → Miyazaki</p>
 <div class="byline">@udzura <a href="https://moneyforward.connpass.com/event/411467/" target="_blank">Fukuoka Tech LT Year-End Party 2026</a></div>
 </div>
-<CoastCard />
+<CoastCard travel />
 
 <!--
 0:00–0:05
@@ -37,8 +38,10 @@ Hi, Fukuoka! I’m Udzura.
 
 ---
 ink: blue
+travel: true
 ---
 
+<WinterGust />
 <div class="ask"><h1>It’s <em>chilly</em> in Fukuoka,<br>isn’t it?</h1></div>
 
 <!--
@@ -48,6 +51,7 @@ It’s chilly in Fukuoka, isn’t it? Makes me miss the sun. Where would you go 
 
 ---
 ink: yellow
+travel: true
 burst: ticket-pop
 burstAt: 1
 ---
@@ -148,7 +152,7 @@ ink: paper
 ---
 
 <div class="wardite-head"><div class="overline">MY TEST CASE</div><h1>Wardite.</h1><p>I wrote a WebAssembly runtime in Ruby.</p></div>
-<div class="file-flow"><code>program.wasm</code><span aria-hidden="true">→</span><strong>Wardite</strong><span aria-hidden="true">→</span><b>42</b></div>
+<WasmImpact />
 
 <!--
 1:57–2:17
