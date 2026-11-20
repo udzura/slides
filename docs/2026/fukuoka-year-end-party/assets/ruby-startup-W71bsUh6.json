@@ -1,0 +1,300 @@
+{
+  "date": "2026-11-20",
+  "platform": "macOS 27.2.1 arm64",
+  "versions": {
+    "Wardite": "1.3.1",
+    "Wasmtime": "49.0.0",
+    "WAMR": "2.4.5"
+  },
+  "wardite_binary": "/opt/homebrew/bin/wardite",
+  "wardite_sha256": "e7f38c6c8e83ec96219260bc3f3211043bc66025eabf136234dc5fded082b321",
+  "wardite_spinel_revision": "072516af13322849eabe107eeb910e43fb2882be",
+  "guest_sha256": "a9ec63c7bfa843a72c025b28fbb257e320e5bdf555ccfb88d991fab59bafc455",
+  "guest_revision": "a704b7cd95a42cc0cf5f307137bf3aac0285b915",
+  "stdout": "4.0.10",
+  "runs_per_config": 20,
+  "selected_workers": 8,
+  "method": "Fresh process wall time from launch to exit, warm filesystem. Two warmups per configuration, followed by 20 rounds in balanced order. Wardite used ~/.cache/wardite and ~/.cache/wardite-ss. MIR hits and snapshot restores were verified in separate untimed traced runs for both worker settings. Timed runs used no trace. Wasmtime used its default cache configuration. Each process printed 4.0.10 and exited successfully. Chart uses the lower of the two Wardite medians.",
+  "order_per_block": [
+    [
+      "WAMR",
+      "Wasmtime",
+      "Wasmtime (Pulley)",
+      "Wardite-1",
+      "Wardite-8"
+    ],
+    [
+      "Wardite-8",
+      "Wardite-1",
+      "Wasmtime (Pulley)",
+      "Wasmtime",
+      "WAMR"
+    ],
+    [
+      "Wasmtime",
+      "Wasmtime (Pulley)",
+      "Wardite-1",
+      "Wardite-8",
+      "WAMR"
+    ],
+    [
+      "WAMR",
+      "Wardite-8",
+      "Wardite-1",
+      "Wasmtime (Pulley)",
+      "Wasmtime"
+    ],
+    [
+      "Wasmtime (Pulley)",
+      "Wardite-1",
+      "Wardite-8",
+      "WAMR",
+      "Wasmtime"
+    ],
+    [
+      "Wasmtime",
+      "WAMR",
+      "Wardite-8",
+      "Wardite-1",
+      "Wasmtime (Pulley)"
+    ],
+    [
+      "Wardite-1",
+      "Wardite-8",
+      "WAMR",
+      "Wasmtime",
+      "Wasmtime (Pulley)"
+    ],
+    [
+      "Wasmtime (Pulley)",
+      "Wasmtime",
+      "WAMR",
+      "Wardite-8",
+      "Wardite-1"
+    ],
+    [
+      "Wardite-8",
+      "WAMR",
+      "Wasmtime",
+      "Wasmtime (Pulley)",
+      "Wardite-1"
+    ],
+    [
+      "Wardite-1",
+      "Wasmtime (Pulley)",
+      "Wasmtime",
+      "WAMR",
+      "Wardite-8"
+    ]
+  ],
+  "commands": {
+    "WAMR": "iwasm --interp --stack-size=4194304 ruby.wasm --disable-gems -e 'puts RUBY_VERSION'",
+    "Wasmtime": "wasmtime run ruby.wasm --disable-gems -e 'puts RUBY_VERSION'",
+    "Wasmtime (Pulley)": "wasmtime run --target pulley64 ruby.wasm --disable-gems -e 'puts RUBY_VERSION'",
+    "Wardite": "WARDITE_MIR_WORKERS=8 wardite --mir-cache /Users/udzura/.cache/wardite --snapshot /Users/udzura/.cache/wardite-ss -- ruby.wasm --disable-gems -e 'puts RUBY_VERSION'"
+  },
+  "samples_ms": {
+    "WAMR": [
+      303.069,
+      302.623,
+      301.876,
+      299.548,
+      301.803,
+      301.619,
+      306.082,
+      301.428,
+      300.896,
+      301.036,
+      300.741,
+      302.745,
+      302.438,
+      301.738,
+      307.475,
+      301.222,
+      301.053,
+      302.16,
+      301.633,
+      304.205
+    ],
+    "Wasmtime": [
+      102.623,
+      100.746,
+      100.867,
+      100.525,
+      100.538,
+      101.642,
+      103.061,
+      102.366,
+      100.515,
+      100.503,
+      100.902,
+      100.228,
+      100.703,
+      101.444,
+      102.196,
+      101.145,
+      100.563,
+      101.39,
+      101.458,
+      104.979
+    ],
+    "Wasmtime (Pulley)": [
+      337.476,
+      331.152,
+      332.129,
+      329.214,
+      329.566,
+      329.242,
+      333.867,
+      329.024,
+      328.907,
+      329.921,
+      333.326,
+      331.159,
+      329.122,
+      328.997,
+      329.967,
+      329.334,
+      329.884,
+      329.492,
+      333.115,
+      329.925
+    ],
+    "Wardite": [
+      123.794,
+      123.355,
+      124.098,
+      122.921,
+      121.448,
+      121.668,
+      122.032,
+      124.961,
+      124.143,
+      122.078,
+      133.383,
+      126.061,
+      122.065,
+      123.165,
+      123.778,
+      122.459,
+      121.475,
+      122.242,
+      122.148,
+      122.076
+    ]
+  },
+  "median_ms": {
+    "WAMR": 301.7705,
+    "Wasmtime": 101.0235,
+    "Wasmtime (Pulley)": 329.9025,
+    "Wardite": 122.69
+  },
+  "wardite_worker_comparison": {
+    "1": {
+      "command": "WARDITE_MIR_WORKERS=1 wardite --mir-cache /Users/udzura/.cache/wardite --snapshot /Users/udzura/.cache/wardite-ss -- ruby.wasm --disable-gems -e 'puts RUBY_VERSION'",
+      "samples_ms": [
+        123.481,
+        123.742,
+        124.628,
+        121.285,
+        121.964,
+        123.041,
+        123.132,
+        122.839,
+        123.108,
+        122.153,
+        127.356,
+        122.279,
+        121.737,
+        122.929,
+        123.981,
+        124.302,
+        122.671,
+        123.147,
+        126.043,
+        123.156
+      ],
+      "median_ms": 123.12
+    },
+    "8": {
+      "command": "WARDITE_MIR_WORKERS=8 wardite --mir-cache /Users/udzura/.cache/wardite --snapshot /Users/udzura/.cache/wardite-ss -- ruby.wasm --disable-gems -e 'puts RUBY_VERSION'",
+      "samples_ms": [
+        123.794,
+        123.355,
+        124.098,
+        122.921,
+        121.448,
+        121.668,
+        122.032,
+        124.961,
+        124.143,
+        122.078,
+        133.383,
+        126.061,
+        122.065,
+        123.165,
+        123.778,
+        122.459,
+        121.475,
+        122.242,
+        122.148,
+        122.076
+      ],
+      "median_ms": 122.69
+    }
+  },
+  "wardite_trace_comparison": {
+    "workers": 1,
+    "method": "Separate paired comparison after the main benchmark, 20 pairs, alternating first condition, two warmups per setting, captured stderr.",
+    "samples_ms": {
+      "off": [
+        130.094,
+        123.209,
+        126.204,
+        125.032,
+        125.566,
+        125.935,
+        124.106,
+        122.53,
+        123.191,
+        123.33,
+        122.351,
+        123.761,
+        121.803,
+        123.447,
+        121.57,
+        122.325,
+        123.718,
+        126.463,
+        127.197,
+        124.753
+      ],
+      "on": [
+        127.2,
+        122.446,
+        125.897,
+        126.939,
+        124.828,
+        125.565,
+        123.94,
+        122.002,
+        123.201,
+        122.298,
+        123.848,
+        121.896,
+        121.871,
+        123.024,
+        123.576,
+        121.787,
+        121.516,
+        123.68,
+        127.346,
+        126.157
+      ]
+    },
+    "median_ms": {
+      "off": 123.7395,
+      "on": 123.628
+    }
+  }
+}

@@ -33,7 +33,8 @@ favicon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 
 
 <!--
 0:00–0:03
-Hi, Fukuoka!
+
+Hi, Fukuoka! Who’s up for a trip?
 -->
 
 ---
@@ -52,6 +53,7 @@ import portrait from './assets/udzura.png'
 
 <!--
 0:03–0:08
+
 I’m udzura. I work at SmartHR.
 -->
 
@@ -65,7 +67,9 @@ travel: true
 
 <!--
 0:08–0:15
-It’s chilly in Fukuoka, isn’t it? Where would you go for a little warmth?
+
+Cold out there, isn’t it? I miss the sun.
+Let’s head south.
 -->
 
 ---
@@ -87,7 +91,15 @@ burstAt: 1
 
 <!--
 0:15–0:35
-Anyone here been to Miyazaki? Would you go back? I’ve got some dates for you. [Click.] RubyKaigi, the international Ruby conference, is coming to town on April fourteenth through sixteenth.
+
+Miyazaki! Who’s been there?
+*[Look for hands.]*
+
+Here’s a good time to go. April fourteenth to sixteenth, twenty twenty-seven.
+What’s happening then?
+
+*[Click.]* RubyKaigi!
+People come from all over the world to talk about Ruby.
 -->
 
 ---
@@ -101,7 +113,11 @@ ink: red
 
 <!--
 0:35–0:49
-Show of hands. Who writes Ruby? Who’s used Rails, the web framework? If you’ve never touched either, this next question is for you too.
+
+Quick show of hands. Who’s written Ruby? Who’s used Rails?
+*[Give people a moment.]*
+
+And who’s heard someone say this?
 -->
 
 ---
@@ -118,7 +134,11 @@ transition: fade
 
 <!--
 0:49–1:01
-Ever seen this headline? “Ruby is dead.” Imagine opening the paper one morning and finding your own obituary.
+
+*[Let the headline land.]* “Ruby is dead.”
+
+*[Pick up the pace.]* Imagine you’re Ruby. You open the paper. And there’s your name.
+*[Pause for a beat, then advance.]*
 -->
 
 ---
@@ -134,7 +154,11 @@ import obituary from './assets/obituary.webp'
 
 <!--
 1:01–1:12
-That’s news to me! Ruby is very much alive. And lately, some Ruby programs have been getting a whole lot faster.
+
+*[Quietly, as Ruby.]* “Oh. That’s news to me.”
+
+Ruby is alive. And lately, it’s getting faster.
+Let me show you how.
 -->
 
 ---
@@ -149,7 +173,13 @@ ink: paper
 
 <!--
 1:12–1:33
-Ruby has two just-in-time compilers, YJIT and ZJIT. A JIT translates code while the program runs. What if you could do the translation ahead of time and hand someone an executable?
+
+A compiler turns your code into instructions a machine can run.
+
+Ruby has YJIT and ZJIT.
+They do that work **while** your program runs.
+
+What if we did it **before** the program runs?
 -->
 
 ---
@@ -163,7 +193,14 @@ burst: gem-pop
 
 <!--
 1:33–1:57
-That’s Spinel. Matz, the creator of Ruby, develops it with help from AI. Spinel works out types, generates C, and calls a C compiler. My Ruby file just prints a greeting. Compile it once, and the executable says hello to Fukuoka.
+
+That’s what Spinel does.
+Matz, the creator of Ruby, is building it with help from AI.
+
+I give Spinel a Ruby file. It turns my Ruby into C.
+A C compiler builds the final program.
+
+Then I run it. “Hello, Fukuoka!”
 -->
 
 ---
@@ -175,7 +212,16 @@ ink: paper
 
 <!--
 1:57–2:17
-My test case is Wardite. It runs WebAssembly, or Wasm for short. Give it a file full of Wasm instructions and it executes them. Here the program returns forty-two. I wrote the runtime entirely in Ruby.
+
+So I tried Spinel on a bigger program. One I wrote myself.
+It’s called Wardite.
+
+It runs WebAssembly files. Wasm, for short.
+
+*[Follow the logo.]* A Wasm file goes in. Wardite runs it.
+Out comes the answer. Forty-two.
+
+I wrote the whole runtime in Ruby.
 -->
 
 ---
@@ -187,7 +233,13 @@ ink: paper
 
 <!--
 2:17–2:39
-This Wasm program mixes integers a hundred thousand times. On regular Ruby, my original runtime took just over a second. Same runtime, same input, compiled with Spinel: a third of a second. Three times faster. Could I go further?
+
+Here’s a small test. It mixes numbers a hundred thousand times.
+
+With regular Ruby? Just over a second.
+Then I compiled Wardite with Spinel. Same code. Same test.
+
+About a third of a second. Three times as fast.
 -->
 
 ---
@@ -201,7 +253,16 @@ ink: blue
 
 <!--
 2:39–3:01
-Take adding two numbers. The old engine pushed each value onto a stack, then popped them to add. In the new engine, I worked out where the values live before the loop starts. The add reads them directly. I wrote those changes in Ruby.
+
+Could I go faster? Take a simple add.
+
+My old engine put two numbers on a stack.
+Then it took them off again. Just to add them.
+
+My new engine works out where the numbers are first.
+Then it can add them directly.
+
+I made changes like that across the engine. Still all Ruby.
 -->
 
 ---
@@ -214,7 +275,15 @@ burst: result-pop
 
 <!--
 3:01–3:20
-Remember that full second? Now it’s thirteen milliseconds. Eighty times faster than where I started. That’s Spinel and the engine changes together. Same numbers in, same answer out.
+
+*[Briskly.]* Remember that one second? Same test. Same answer.
+
+*[Look up.]* Now?
+
+*[Pause. Slow down.]* **Thirteen milliseconds.**
+*[Point to the number.]* **Eighty times as fast.**
+
+That took both changes. Spinel **and** the new engine.
 -->
 
 ---
@@ -229,7 +298,14 @@ burstAt: 1
 
 <!--
 3:20–3:39
-The Ruby interpreter itself comes as a Wasm file. So here’s my Ruby program running another Ruby. What version is it? [Click.] Four point zero point ten. That little number made my day.
+
+Now for my favorite part. Ruby itself can be a Wasm file.
+So my Ruby program can load another Ruby.
+
+Let’s ask that Ruby a question. “What version are you?”
+
+*[Click.]* Four point zero point ten.
+Ruby just ran Ruby.
 -->
 
 ---
@@ -244,7 +320,20 @@ burstAt: 1
 
 <!--
 3:39–4:16
-I timed the whole command: start Ruby, print its version, exit. Wasmtime’s Pulley interpreter took 513 milliseconds. WAMR took 472. Wasmtime running native code took 161. Both Wasmtime runs used a cached module. And my Ruby runtime? [Click.] Wardite took 211 with one worker. It restores cached instructions and a startup snapshot. These are warm launches. The first run has to build those caches.
+
+How long does that take? Start Ruby. Print the version. Exit.
+All these times are in milliseconds.
+
+*[Briskly, with a beat between numbers.]* Pulley? Three thirty. WAMR? Three oh two. Native Wasmtime? One oh one.
+
+*[Slow down.]* And Wardite?
+*[Click. Watch the bar with the audience. Wait for the 1.21× bubble.]*
+
+**One hundred and twenty-three milliseconds.** About twenty-two behind native Wasmtime.
+
+These are warm starts. Wasmtime saves the code it compiled.
+Wardite saves instructions and a startup snapshot.
+That lets it skip some work the next time.
 -->
 
 ---
@@ -255,12 +344,20 @@ clicks: 1
 ---
 
 <div class="cheer-star" aria-hidden="true"></div>
-<div class="chorus"><p>I’ll say it first. Then it’s your turn!</p><h1>Ruby is as<br><em :class="{ rhyming: $clicks >= 1 }">fa<span>st</span> as Ru<span>st</span>!</em></h1><div class="qualifier">* On that one warm-start benchmark. Almost.</div></div>
+<div class="chorus"><p :style="{ visibility: $clicks >= 1 ? 'visible' : 'hidden' }">Once again!</p><h1>Ruby is as<br><em :class="{ rhyming: $clicks >= 1 }">fa<span>st</span> as Ru<span>st</span>!</em></h1><div class="qualifier">* On that one warm-start benchmark. Almost.</div></div>
 <button v-if="$clicks === 0 && $renderContext === 'slide'" class="chant-trigger" aria-label="Highlight the two st endings" @click.stop="$slidev.nav.next()"></button>
 
 <!--
 4:16–4:39
-I’ll say it first. Then it’s your turn! Ruby is as fast as Rust! [Click and gesture to the audience.] Your turn! [Pause for the audience to repeat the line.] Thank you. If anyone quotes me, please take the footnote with you. Almost! On that one warm startup. I’ll take it.
+
+Wasmtime is written in Rust. Wardite is written in Ruby.
+
+**Ruby is as fast as Rust!**
+
+*[Pause. Click to highlight both endings.]* Once again!
+*[Say it yourself, a little slower.]* **Ruby is as fast as Rust!**
+
+*[Quietly, after a beat.]* …Almost. On this one warm start.
 -->
 
 ---
@@ -272,5 +369,10 @@ ink: yellow
 
 <!--
 4:39–5:00
-That’s why I’m excited about Spinel. I got to build a faster runtime and keep writing the language I love. And if you’re still cold, remember those palm trees. Miyazaki, April fourteenth to sixteenth. See you at RubyKaigi. Thank you!
+
+It’s cold in Fukuoka. But Ruby?
+*[Pause.]* **Ruby’s hot.**
+
+See you in Miyazaki. April fourteenth to sixteenth.
+Thank you!
 -->
