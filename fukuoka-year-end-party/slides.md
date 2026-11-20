@@ -32,8 +32,27 @@ favicon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 
 <CoastCard travel />
 
 <!--
-0:00–0:05
-Hi, Fukuoka! I’m Udzura.
+0:00–0:03
+Hi, Fukuoka!
+-->
+
+---
+ink: yellow
+travel: true
+---
+
+<script setup>
+import portrait from './assets/udzura.png'
+</script>
+
+<div class="speaker-intro">
+<img :src="portrait" alt="udzura at a lectern">
+<div><h1>I’m udzura.</h1><p>I work at SmartHR.</p></div>
+</div>
+
+<!--
+0:03–0:08
+I’m udzura. I work at SmartHR.
 -->
 
 ---
@@ -45,8 +64,8 @@ travel: true
 <div class="ask"><h1>It’s <em>chilly</em> in Fukuoka,<br>isn’t it?</h1></div>
 
 <!--
-0:05–0:15
-It’s chilly in Fukuoka, isn’t it? Makes me miss the sun. Where would you go for a little warmth?
+0:08–0:15
+It’s chilly in Fukuoka, isn’t it? Where would you go for a little warmth?
 -->
 
 ---
