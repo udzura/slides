@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Explaining Explain 補遺 — PostgreSQL 19時代の実行計画を読む</title>
+<meta name="description" content="架空のSaaSの10万件を使い、実行計画が選ばれた理由を手計算とPostgreSQL 19.0の実測から読み解く技術解説ノート。">
+<link rel="canonical" href="https://udzura.jp/slides/2026/explaining-explain-pg19/supplement.html">
+<link rel="stylesheet" href="../../assets/archive.css">
+<style>
+main, nav { width: min(52rem, calc(100% - 2.5rem)); margin-inline: auto; }
+nav { display: flex; flex-wrap: wrap; gap: 1.2rem; padding-block: 1.25rem; border-bottom: 1px solid var(--line); font-size: .95rem; }
+main { padding-block: 2rem 5rem; line-height: 1.9; overflow-wrap: anywhere; }
+main h1 { font-size: clamp(2rem, 5vw, 3rem); line-height: 1.35; letter-spacing: -.04em; }
+h2 { margin-top: 3.5rem; border-top: 1px solid var(--line); padding-top: 1.25rem; line-height: 1.5; }
+h3 { margin-top: 2rem; }
+pre { overflow: auto; padding: 1rem; background: #eeeee4; border-left: 3px solid var(--accent); line-height: 1.55; }
+:not(pre) > code { background: #eeeee4; padding-inline: .15em; }
+table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin-block: 1.5rem; }
+td, th { padding: .6rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { text-align: left; border-bottom-color: var(--ink); }
+a { text-decoration-color: var(--accent); text-underline-offset: .18em; }
+</style>
+</head>
+<body>
+<nav aria-label="関連資料"><a href="./">スライド</a><a href="lab.sql">再現SQL</a><a href="postgresql-19.0-run.txt">実測ログ</a><a href="https://github.com/udzura/slides/blob/master/explaining-explain-pg19/supplement.md">Markdown原稿</a></nav>
+<main><h1>Explaining Explain 補遺 — PostgreSQL 19時代の実行計画を読む</h1>
+<p>3つのテナントから最新のイベントを2件ずつ取得した。アプリケーションに返ったのは6件。ところが索引の行には <code>actual rows=2.00</code> とある。残りの4件はどこにあるのだろう。第1章では、この問いを3行の計画と掛け算で解く。最後は同じイベント表を使い、「正しく100件と見積もれたのに、最新20件を取るために1万件以上を捨てた理由」を説明する。</p>
+<p><strong>対象はPostgreSQL 19.0。</strong> 2026年11月27日確認。19は11月19日に正式リリースされた。Skip Scanと非同期I/Oの導入は18、<code>EXPLAIN (ANALYZE, IO)</code> と組み込みの <code>REPACK</code> は19である。<a href="https://www.postgresql.org/support/versioning/">公式バージョン一覧</a>・<a href="https://www.postgresql.org/docs/18/release-18.html">18リリースノート</a>・<a href="https://www.postgresql.org/docs/19/release-19.html">19リリースノート</a></p>
+<h3>元資料を開いたまま読むために</h3>
+<p>Robert Treat 著、日本PostgreSQLユーザ会訳のスライドは、表紙に「2009-03-17 更新 / バージョン8.3対応」とある。以下のページ番号はスライド右下の番号。URL中の <code>2016-11</code> は対象バージョンの手掛かりにはならない。<a href="https://lets.postgresql.jp/sites/default/files/2016-11/Explaining_Explain_ja.pdf">元資料全47ページ</a></p>
+<table>
+<thead>
+<tr>
+<th>元資料</th>
+<th>何をしているか</th>
+<th>本補遺で読み継ぐ章</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pp.1–9</td>
+<td><code>pg_proc</code> を読み、木・幅・行数・コスト・実時間を一つずつ取り出す</td>
+<td>1–3章</td>
+</tr>
+<tr>
+<td>pp.10–16</td>
+<td>演算子一覧、Seq ScanとWHERE句の手計算、Sort・Index・Bitmap Scan</td>
+<td>1・4・5章</td>
+</tr>
+<tr>
+<td>pp.17–28</td>
+<td>Result、Unique、Limit、集約、Append、3種類の結合、TID、関数、集合演算</td>
+<td>5–8章</td>
+</tr>
+<tr>
+<td>pp.29–32</td>
+<td><code>enable_*</code> を変え、別の計画のコストと実時間を比較する</td>
+<td>6・9・10章</td>
+</tr>
+<tr>
+<td>pp.33–43</td>
+<td>4つのデバッグ例。2例はANALYZE、続いて表の肥大化、JOIN・IN・EXISTS</td>
+<td>3・11–13章</td>
+</tr>
+<tr>
+<td>pp.44–47</td>
+<td>下から行数を追う方法、相談時に渡す情報、謝辞と参考資料</td>
+<td>11・13章</td>
+</tr>
+</tbody>
+</table>
+<p><strong>訂正して読む箇所。</strong> p.9の <code>time</code> は繰り返し全体として説明されているが、実行計画のノードに表示される時間は1回当たりの平均。p.2、p.5の <code>width</code> も、そのノードが出力する1行の推定平均幅（バイト）として読む。p.11の表サイズだけでは索引の有利不利は決まらず、何割の行が何ページに散るかが効く。p.30の巨大な始動コストの加算は旧実装の説明で、18以降は無効化されたノードを含む計画の扱いが変わり、現在の表示は <code>Disabled: true</code>。またp.22のSQL例の後半 <code>SELECT oid ORDER BY pg_proc</code> は誤植で、掲載計画の2本目の走査に対応するのは <code>SELECT oid FROM pg_proc</code>。p.31の比較でも、同じ問い合わせを再実行するには2本目の <code>ORDER BY pg_class</code> を <code>FROM pg_class</code> と読む。<a href="https://www.postgresql.org/docs/19/using-explain.html">19での計画の読み方</a>・<a href="https://www.postgresql.org/docs/18/release-18.html">18リリースノート</a></p>
+<h3>調べたいところから読む</h3>
+<table>
+<thead>
+<tr>
+<th>何を説明したいか</th>
+<th>対応する章</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>表示された数字の単位と分母</td>
+<td><a href="#ch1">1 実行計画の掛け算</a> ／ <a href="#ch2">2 Heapと可視性</a> ／ <a href="#ch3">3 統計</a></td>
+</tr>
+<tr>
+<td>読む場所と順序の選び方</td>
+<td><a href="#ch4">4 B-treeと局所性</a> ／ <a href="#ch5">5 Skip ScanとBitmap</a></td>
+</tr>
+<tr>
+<td>結合・集約の順番と分担</td>
+<td><a href="#ch6">6 JOIN・Sort・Aggregate</a> ／ <a href="#ch7">7 並列実行</a></td>
+</tr>
+<tr>
+<td>引数によって計画が変わる理由</td>
+<td><a href="#ch8">8 HASH分割とIN</a> ／ <a href="#ch9">9 GenericとCustom</a></td>
+</tr>
+<tr>
+<td>本番で仮説を検証する方法</td>
+<td><a href="#ch10">10 メモリ・I/O・JIT</a> ／ <a href="#ch11">11 観測</a> ／ <a href="#ch12">12 再編成</a> ／ <a href="#ch13">13 デバッグ実例</a></td>
+</tr>
+</tbody>
+</table>
+<h3>実習の準備</h3>
+<p>空の実習用データベースを作れるPostgreSQL 19環境で、次の2行を実行する。<code>lab.sql</code> は <code>psql</code> 用で、スキーマを作るところから第13章の結果照合まで順に進む。同名スキーマがあれば停止する。やり直すときは別の空DBを使う。各章の短いSQLを別の接続で試すときは <code>SET search_path = explain_lab, pg_catalog;</code> を実行する。前後比較にはスクリプトを使うと、索引や統計を作る順番も揃う。<a href="lab.sql">再現SQL</a>・<a href="postgresql-19.0-run.txt">実測ログ全文</a></p>
+<pre><code class="language-sh">createdb explain_lab
+psql -X -v ON_ERROR_STOP=1 -d explain_lab -f lab.sql
+</code></pre>
+<p><strong>実測の条件。</strong> 公式配布の19.0をビルドしたmacOS arm64のローカルサーバー、8 KiBページ、<code>shared_buffers=128MB</code>、<code>work_mem=4MB</code>、<code>io_method=worker</code>。JITは無効、並列クエリは第7章だけ有効にした。データは架空のイベント管理SaaSの10万件。テナント1に6万件、残り100テナントに各400件。時刻は1秒ずつ進み、重複しない。統計の比較用に <code>default_statistics_target=500</code> を設定し、更新とVACUUMの順番を制御する表では実習中だけautovacuumを止めた。<strong>実測</strong>はこの環境の1回分、<strong>手計算</strong>は式からの値。計画を読みやすく抜粋した箇所では項目を省略している。ミリ秒の勝ち負けを評価するベンチマークではない。</p>
+<p><a id="ch1"></a></p>
+<h2>第1章　<code>rows=2</code> から6行が返るまで</h2>
+<p>3テナントのIDを外側に置き、内側の問い合わせをテナントごとに呼ぶ。<code>LATERAL</code> の内側に <code>LIMIT 2</code> があるので、各テナントの索引を2件で読み止められる。</p>
+<pre><code class="language-sql">SELECT t.tenant_id, e.created_at
+FROM (VALUES (2),(3),(4)) AS t(tenant_id)
+CROSS JOIN LATERAL (
+    SELECT created_at FROM events WHERE tenant_id = t.tenant_id
+    ORDER BY created_at DESC LIMIT 2
+) AS e;
+</code></pre>
+<p><strong>実測〔1b〕、主要部分。</strong> 外側の3行は <code>Values Scan</code> が返した。</p>
+<pre><code class="language-text">Nested Loop          (actual time=0.015..0.025 rows=6.00 loops=1)
+  → Limit            (actual time=0.007..0.007 rows=2.00 loops=3)
+    → Index Only Scan (actual time=0.007..0.007 rows=2.00 loops=3)
+      Index Searches: 3    Heap Fetches: 0    Buffers: shared hit=5 read=5
+</code></pre>
+<p><code>actual time=a..b</code> の <code>a</code> はそのノードが最初の行を返すまで、<code>b</code> はその呼び出しで行を返し終えるまでの時間。単位はmsで、どちらも1ループ当たりの平均である。内側の出力は <strong>2.00行 × 3回 = 6行</strong>。時間も約 <code>0.007 × 3 = 0.021 ms</code> が内側の延べ時間となる。表示時の丸めがあり、親の時間には子を実行した時間も入る。全体の壁時計時間は <code>Execution Time</code>（今回は0.046 ms）で読む。子の推定 <code>rows=990</code> は走査を最後まで続けた場合の推定で、親のLimitが2件で止めた差を統計誤差と数えてはいけない。<a href="https://www.postgresql.org/docs/19/using-explain.html">19 Using EXPLAIN</a></p>
+<table>
+<thead>
+<tr>
+<th>表示</th>
+<th>どこを数えているか</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rows</code> / <code>Rows Removed by Filter</code></td>
+<td>出力行数 / 条件で捨てた行数。繰り返すノードでは1回当たりの平均</td>
+</tr>
+<tr>
+<td><code>Buffers: shared hit/read</code></td>
+<td>必要なブロックが共有バッファにあった / 外から読み込んだ回数。同じページへの再訪も数え、全ループ累計。<code>read</code> の供給元にはOSキャッシュもある</td>
+</tr>
+<tr>
+<td><code>shared dirtied/written</code></td>
+<td>それまでクリーンだった共有ブロックを汚した回数 / バックエンドが汚れたブロックを書いた回数。同じ文が両方を担うとは限らない</td>
+</tr>
+<tr>
+<td><code>local</code> / <code>temp</code></td>
+<td>一時テーブル・索引用のローカルバッファ / Sort・Hashなどの実行用一時ファイルのブロック</td>
+</tr>
+<tr>
+<td><code>Index Searches</code> / <code>Heap Fetches</code></td>
+<td>全ループ合計の索引探索回数 / Index Only ScanでHeapを訪ねた回数。ページ数とは単位が違う</td>
+</tr>
+</tbody>
+</table>
+<p>上の <code>hit=5 read=5</code> は延べ10回。3倍する必要も、LimitやNested Loopの同じ数字を足す必要もない。8 KiB × 5 read = 40 KiBぶんの共有バッファへの読み込み、とまでは言える。初回と再実行で <code>read</code> が <code>hit</code> に変わることがあるため、両者を記録する。計画作成の <code>Planning: Buffers</code> は実行と別枠である。<a href="https://www.postgresql.org/docs/19/sql-explain.html">19 EXPLAIN</a></p>
+<p><strong>原資料pp.12–13の式を自分の表に当てる。</strong> 元の <code>70 × 1 + 1,747 × 0.01 = 87.47</code> は条件なしの直列Seq Scan。実習〔1a〕の <code>pg_class</code> は1,640ページ・100,000行だった。<code>1,640 × 1 + 100,000 × 0.01 = 2,640</code> は表示 <code>cost=0.00..2640.00</code> と一致する。<code>WHERE length(note) &gt; 0</code> を足すと、今回の関数と比較に各 <code>0.0025</code>、入力10万行で <code>500</code> 増えて <code>3140.00</code>。<code>cost</code> はプランナの相対単位で、秒に換算する係数はここにはない。<code>LIMIT</code> があると始動コストと必要な割合も比較に効く。<a href="https://www.postgresql.org/docs/19/runtime-config-query.html">19 コストパラメータ</a>・<a href="https://www.postgresql.org/docs/19/row-estimation-examples.html">19 行数推定の例</a></p>
+<p>計画採取の出発点は <code>EXPLAIN (ANALYZE, BUFFERS, SETTINGS)</code>。18以降、ANALYZEではBUFFERSが既定で有効。<code>TIMING OFF</code> はノードごとの時刻取得を省きつつ、行数と文全体の実行時間を残す。<code>FORMAT JSON</code> は機械比較、<code>WAL</code> は更新のWAL量、<code>MEMORY</code> はプランナのメモリ、19の <code>IO</code> は対応する走査の先読み・I/O要求に使う。<code>SETTINGS</code> に出るのは主に計画に関係し既定値と異なる設定である。<code>ANALYZE</code> を付けると更新も実際に起きる。実習DBで <code>BEGIN</code> と <code>ROLLBACK</code> を使えば表の変更は戻せるが、シーケンスの進行などは残りうる。<a href="https://www.postgresql.org/docs/19/sql-explain.html">19 EXPLAIN</a>・<a href="https://www.postgresql.org/docs/18/release-18.html">18リリースノート</a></p>
+<p><a id="ch2"></a></p>
+<h2>第2章　索引で値が揃っているのに、なぜHeapを読むのか</h2>
+<p>Heapは行の各バージョンを格納する表本体である。1ページにはヘッダ、行を指す項目ポインタ、空き領域、タプルがある。B-treeの葉からHeap上の行バージョンを指すTIDは <code>(ブロック番号, ページ内の項目番号)</code>。<code>ctid</code> はUPDATEや再編成で変わりうる。一方、主キーはアプリケーションが行を識別する値である。<a href="https://www.postgresql.org/docs/19/storage-page-layout.html">19 ページ構造</a>・<a href="https://www.postgresql.org/docs/19/ddl-system-columns.html">19 システム列</a></p>
+<p>MVCCでは、同時に読んでいる人のスナップショットによって見えるバージョンが違う。索引の値だけではこの判定ができない。そこでVisibility Map（VM）の <strong>all-visible</strong> ビットをHeapのページごとに見る。立っていればそのページの候補の可視性確認を省ける。立っていなければHeapで調べる。もう1つの <strong>all-frozen</strong> は凍結の状態を表す。空きページを探すFree Space Map（FSM）は別用途である。<a href="https://www.postgresql.org/docs/19/storage-vm.html">19 Visibility Map</a>・<a href="https://www.postgresql.org/docs/19/indexes-index-only-scans.html">19 Index-Only Scans</a></p>
+<p><strong>実測〔2a–c〕。</strong> <code>(tenant_id, created_at DESC) INCLUDE (status)</code> がある。テナント2の最新20件について、問い合わせで読まない <code>note</code> を400件更新してから同じ問い合わせを繰り返した。</p>
+<table>
+<thead>
+<tr>
+<th>時点</th>
+<th>計画</th>
+<th style="text-align:right">返した行</th>
+<th style="text-align:right">Heap Fetches</th>
+<th style="text-align:right">shared hit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VACUUM後、更新前</td>
+<td>Index Only Scan + Limit</td>
+<td style="text-align:right">20</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">4</td>
+</tr>
+<tr>
+<td>更新直後</td>
+<td>同上</td>
+<td style="text-align:right">20</td>
+<td style="text-align:right">35</td>
+<td style="text-align:right">50</td>
+</tr>
+<tr>
+<td>再度VACUUM後</td>
+<td>同上</td>
+<td style="text-align:right">20</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">4</td>
+</tr>
+</tbody>
+</table>
+<p>更新でページの可視性の保証が外れる。候補には見えない旧バージョンもあり、Heap確認回数は出力20を超えうる。同じページに新バージョンを置けるなど条件を満たせばHOT更新で通常の索引項目追加を省けるが、可視性の確認は別問題だ。<strong>19での追加</strong>として、条件が揃えば問い合わせの表走査もall-visibleを設定できる。更新後に何回走査してから測ったかでも結果は変わりうる。古いトランザクションが残ればVACUUMでも回収できないバージョンがある。<a href="https://www.postgresql.org/docs/19/storage-hot.html">19 HOT</a>・<a href="https://www.postgresql.org/docs/19/release-19.html">19リリースノート</a></p>
+<p><a id="ch3"></a></p>
+<h2>第3章　推定24,060行はどこから来たか</h2>
+<p><code>WHERE tenant_id = 1 AND status = 'open'</code> を調べる。まず <code>count(*)</code> でデータ自体を数える。テナント1は60,000件、全テナントのopenは40,100件、この二条件を同時に満たすのは100件だった。単列統計から各条件を独立と置くと、<strong>100,000 × 0.60 × 0.401 = 24,060件</strong>。〔3a〕の推定と1件まで一致し、実際の240.6倍になる。<code>ANALYZE</code> 済みの表でも起きる種類のずれである。</p>
+<pre><code class="language-sql">CREATE STATISTICS events_tenant_status (mcv) ON tenant_id, status FROM events;
+ANALYZE events;
+EXPLAIN (ANALYZE, BUFFERS) SELECT created_at FROM events
+WHERE tenant_id = 1 AND status = 'open';
+</code></pre>
+<p><strong>実測〔3b〕。</strong> 推定100、実測100。それでも索引で読むテナント1の候補は6万件のまま、<code>Rows Removed by Filter: 59900</code> も同じだった。統計で変わったのは選択率の見積もりである。読み飛ばしたい行を索引から除く実験は第13章で行う。</p>
+<p><code>pg_stats</code> では <code>null_frac</code> がNULLの比率、<code>n_distinct</code> が異なる値の数（負なら行数に対する比率の負値）。等価条件では <code>most_common_vals</code> と対応する <code>most_common_freqs</code> が頻出値の割合を教える。範囲条件では頻出値以外の <code>histogram_bounds</code> のどこに境界が入るかを見る。<code>correlation</code> は格納順の指標であり、第4章で使う。<code>pg_class.reltuples</code> と <code>relpages</code> は近似で、プランナは現在の表サイズに合わせて補正する。<a href="https://www.postgresql.org/docs/19/view-pg-stats.html">19 pg_stats</a>・<a href="https://www.postgresql.org/docs/19/row-estimation-examples.html">19 行数推定の例</a></p>
+<table>
+<thead>
+<tr>
+<th>Extended Statistics</th>
+<th>答えたい問い</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dependencies</code>（10以降）</td>
+<td>一方を決めると他方もほぼ決まるか。主に定数との等価条件や定数INで、条件の二重の絞り込みを緩める</td>
+</tr>
+<tr>
+<td><code>ndistinct</code>（10以降）</td>
+<td><code>GROUP BY tenant_id, status</code> が何グループになるか</td>
+</tr>
+<tr>
+<td><code>mcv</code>（12以降）</td>
+<td>特定の組み合わせが、各列の割合の積より多いか少ないか</td>
+</tr>
+</tbody>
+</table>
+<p><code>CREATE STATISTICS</code> は収集対象の定義で、値は次の <code>ANALYZE</code> が採る。19でも結合条件そのものの選択率に拡張統計を直接使うことには制限がある。まず誤差が生まれた箇所を確認し、単一表のフィルタ・グループ数・表間の結合を区別しよう。<a href="https://www.postgresql.org/docs/19/planner-stats.html">19 プランナ統計</a>・<a href="https://www.postgresql.org/docs/19/sql-createstatistics.html">19 CREATE STATISTICS</a>・<a href="https://www.postgresql.org/docs/12/release-12.html">12リリースノート</a></p>
+<p><a id="ch4"></a></p>
+<h2>第4章　B-treeで「順序が合う」とはどういうことか</h2>
+<p>最新20件を取るときは、<strong>索引の順序、Heap上の配置、SQLが要求する出力順</strong>を別々に紙に書く。複合B-treeはキーを左から比較し、同値なら次の列に進む。数値は数値順、文字列は照合順序と演算子クラスに従う。次は同じ6行の模式図で、括弧は「テナント, 時刻」である。</p>
+<pre><code class="language-text">(tenant_id, created_at DESC) の葉      (1,06) (1,04) (1,02) | (2,05) (2,03) (2,01)
+(created_at DESC, tenant_id) の葉      (1,06) (2,05) (1,04)   (2,03) (1,02) (2,01)
+</code></pre>
+<p>テナント2の最新2件なら、上段は2の区間に入り2項目で終了。下段は最新時刻から2を探すため、他テナントの項目にも出会う。逆に全テナントを横断した最新2件なら、下段の先頭2項目で済む。どの列の異なる値が多いかだけで列順は決まらない。よく使う等価条件、次の範囲条件、要求順と <code>LIMIT</code> を一緒に見る。B-treeは逆向きにも走査できる。先頭を固定した場合は時刻の逆順も取りやすく、複数列にまたがる昇降順の混在は索引定義と照合する。<code>ORDER BY</code> を書かなければSQLの結果順は保証されない。<a href="https://www.postgresql.org/docs/19/indexes-multicolumn.html">19 複合索引</a>・<a href="https://www.postgresql.org/docs/19/indexes-ordering.html">19 索引とORDER BY</a></p>
+<p><code>INCLUDE (status)</code> は葉に出力・評価用の値を持たせる。<code>status</code> を読めても、その値で枝を選ぶキーにはならない。不要に太くすると葉に収まる項目が減り、書き込み時の維持費も増える。ログ〔3b〕で <code>tenant_id</code> が <code>Index Cond</code>、<code>status</code> が <code>Filter</code> だった理由がここにある。<a href="https://www.postgresql.org/docs/19/indexes-index-only-scans.html">19 カバリング索引</a></p>
+<p><strong>Heapの局所性を調べる。</strong> 〔4〕では <code>pg_stats.correlation</code> が <code>created_at=0.996</code>、<code>tenant_id=0.361</code> だった。時刻順に投入したので、近い時刻のタプルは概ね近いHeapページにある。±1に近い単列は値の順に行を取りに行くとページを順にたどりやすく、0付近なら離れたページに散りやすい。これは表全体の単列の統計で、特定テナント内の時刻順や複合キー全体の相関をそのまま測ってはいない。また〔4〕は <code>Heap Fetches: 0</code> なので、この走査でHeap局所性の効果を測ったとも言えない。Heapが必要な <code>note</code> を取る〔9〕では <code>Heap Blocks: exact</code> が手掛かりになる。<a href="https://www.postgresql.org/docs/19/view-pg-stats.html">19 pg_stats</a>・<a href="https://www.postgresql.org/docs/19/index-cost-estimation.html">19 索引走査のコスト計算</a></p>
+<p>書き込み側では、増加するキーへの挿入は索引の端に寄りやすく、ランダムなキーは複数の葉へ散る。葉が満杯ならページ分割も起きる。Heapには独立した空き領域があり、索引を作っただけでHeapが索引順に並び替わることはない。物理的に並べ直すのは第12章の操作である。<a href="https://www.postgresql.org/docs/19/btree.html">19 B-treeの実装</a>・<a href="https://www.postgresql.org/docs/19/sql-repack.html">19 REPACK</a></p>
+<p><a id="ch5"></a></p>
+<h2>第5章　先頭列がない検索と、ページをまとめて読む検索</h2>
+<p><code>delivery(channel, ticket_no)</code> に9万行を作る。配送チャネルは0、1、2の3種類で、各チャネルに受付番号0から29,999までが1件ずつある。索引は <code>(channel, ticket_no)</code> の1本。<code>ticket_no=1234</code> だけを渡したら、左端の <code>channel</code> はどうやって埋めるのだろう。</p>
+<pre><code class="language-sql">EXPLAIN (ANALYZE, BUFFERS)
+SELECT channel FROM delivery WHERE ticket_no = 1234;
+</code></pre>
+<p><strong>実測〔5〕。</strong> <code>Index Only Scan using delivery_channel_ticket</code>、<code>Index Cond: (ticket_no = 1234)</code>、3行、<code>loops=1</code>、<code>Index Searches: 5</code>。18で加わった <strong>Skip Scan</strong> は、先頭列の値を内部で補った探索を繰り返し、後続列の条件で葉の大部分を飛び越える。この例で探したいのは概念的に <code>(0,1234)</code>、<code>(1,1234)</code>、<code>(2,1234)</code> の近傍。表示された5回は出力3行ともチャネル数3とも一致しない。実装の再探索回数を種類数と同一視しないこと。専用の <code>Skip Scan</code> ノードが出るわけでもない。<code>IN</code> や繰り返し走査でも <code>Index Searches</code> は増えるので、索引の列順・条件・loopsを合わせて解釈する。先頭列の種類数が多く大半の葉を訪ねるなら、全表走査や後続列を先頭にした別索引が有力になる。<a href="https://www.postgresql.org/docs/18/release-18.html">18リリースノート</a>・<a href="https://www.postgresql.org/docs/19/indexes-multicolumn.html">19 複合索引</a>・<a href="https://www.postgresql.org/docs/19/using-explain.html">19 Using EXPLAIN</a></p>
+<table>
+<thead>
+<tr>
+<th>走査の候補</th>
+<th>何を省くか・何を支払うか</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Seq Scan</td>
+<td>Heapページを順に訪ね、行ごとに条件判定。多くのページが必要なときに有力</td>
+</tr>
+<tr>
+<td>Index Scan / Index Only Scan</td>
+<td>キー範囲外を飛ばし、必要なら各候補のHeapを訪ねる。整列順を利用できるB-treeは早期終了とも相性がよい</td>
+</tr>
+<tr>
+<td>Bitmap Index Scan → Bitmap Heap Scan</td>
+<td>候補TIDをまとめてページ順にHeapを訪ねる。BitmapAnd/Orで複数条件を合成できるが、索引順は失われる</td>
+</tr>
+<tr>
+<td>BRINによるBitmap Scan</td>
+<td>物理的に隣接したページ範囲の要約（例は時刻の最小・最大）で除外。残った範囲から実際の一致行を再評価する</td>
+</tr>
+</tbody>
+</table>
+<p>原資料p.16のBitmapOrは今も読める。現代の表示では <code>Heap Blocks: exact/lossy</code> と <code>Rows Removed by Index Recheck</code> を探す。メモリ不足などでページ単位の候補に粗くなると余分な行の再確認が増える。<code>Recheck Cond</code> が出ただけでは、実際に多数の行を捨てた証拠にならない。〔9〕の小テナントは400ページすべて <code>exact</code> だった。<a href="https://www.postgresql.org/docs/19/indexes-bitmap-scans.html">19 複数索引の組み合わせ</a>・<a href="https://www.postgresql.org/docs/19/brin.html">19 BRIN</a></p>
+<p><a id="ch6"></a></p>
+<h2>第6章　結合に何行渡すか。10万件を先に101組に畳む</h2>
+<p>〔6〕はテナント一覧101行とイベント10万行を結合し、テナント別に <code>sum(length(note))</code> を取る。SQLの記述順ではJOINの後にGROUP BYがある。実行順を下から読むとどうだろう。<strong>実測した木の抜粋</strong>を行数つきで示す。</p>
+<pre><code class="language-text">Finalize GroupAggregate                         101組
+  Merge Join                                    101行
+    Sort ← Seq Scan on tenants                  101行
+    Sort ← Partial HashAggregate                101組
+              Seq Scan on events            100,000行
+</code></pre>
+<p>19では条件の合う集約の一部を結合前に実行できる。この例はイベント側だけでテナントごとの部分和を作れ、一覧の <code>id</code> は主キー。10万行を走査した後は101組を並べ替えて結合した。<code>Partial</code> とあってもここでは <code>max_parallel_workers_per_gather=0</code>、ワーカーは使っていない。集約を分割できることと並列実行することは別々に確認する。<a href="https://www.postgresql.org/docs/19/release-19.html">19リリースノート</a>・<a href="https://www.postgresql.org/docs/19/using-explain.html">19 Using EXPLAIN</a></p>
+<table>
+<thead>
+<tr>
+<th>演算子</th>
+<th>選択を説明する問い</th>
+<th>計画での確認</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nested Loop</td>
+<td>外側は少数か。内側はキー検索と早期終了ができるか</td>
+<td>外側の行数、内側の <code>loops</code>・仕事量。第1章が例</td>
+</tr>
+<tr>
+<td>Hash Join</td>
+<td>等価キーで照合でき、片側から小さなハッシュ表を作れるか</td>
+<td><code>Hash</code> 側の実行行数・<code>Buckets</code>・<code>Batches</code>・メモリ。複数バッチなら一時I/Oも見る</td>
+</tr>
+<tr>
+<td>Merge Join</td>
+<td>両入力が同じ結合キー順か。その順を得るコストはどれだけか</td>
+<td><code>Merge Cond</code>、両側のSortか索引順。〔6〕は101行ずつソート</td>
+</tr>
+<tr>
+<td>Memoize（14以降）</td>
+<td>Nested Loopの内側に同じパラメータが何度も来るか</td>
+<td><code>Cache Key</code>、Hits/Misses、Evictions。19ではキャッシュ・照会の推定も表示可能</td>
+</tr>
+</tbody>
+</table>
+<p><code>HashAggregate</code> はグループごとの状態をハッシュ表に置き、<code>GroupAggregate</code> はグループ順に受け取って境目で結果を返せる。<code>Incremental Sort</code>（13以降）は入力で整列済みの先頭キーを <code>Presorted Key</code> に示し、残りだけをグループ内でソートする。上位N件だけ保持する <code>top-N heapsort</code> でも、順序のない入力は最後まで調べる必要がある。既に順序の合う索引を20件で読み止める第4章との違いは、子の出力行数に出る。<a href="https://www.postgresql.org/docs/13/release-13.html">13リリースノート</a>・<a href="https://www.postgresql.org/docs/14/release-14.html">14リリースノート</a>・<a href="https://www.postgresql.org/docs/19/using-explain.html">19 Using EXPLAIN</a></p>
+<p><a id="ch7"></a></p>
+<h2>第7章　2ワーカーで <code>loops=3</code> になる理由</h2>
+<p>〔7〕だけは小さな実習表でも並列計画を観察できるよう、トランザクション内で並列開始・転送のコストを0にし、表サイズの下限も0にした。<code>sum(length(note))</code> を求めた結果、<code>Workers Planned: 2</code>、<code>Workers Launched: 2</code>。リーダーも参加し、走査に3プロセスが加わった。</p>
+<pre><code class="language-text">Finalize Aggregate                      1行
+  Gather                                3行
+    Partial Aggregate                   1.00行 × 3回
+      Parallel Seq Scan            33,333.33行 × 3回 ≈ 100,000行
+</code></pre>
+<p>各参加者は自分の担当ページで部分和を1行だけ返す。<code>Gather</code> がその3行を回収し、リーダーが合算する。ワーカー別の実測は26,254行と27,242行。残り <code>100,000 − 26,254 − 27,242 = 46,504</code> 行をリーダーが読んだ。3人に均等に振り分けたという意味ではない。並列区間の時間には重なりがあり、足し算で応答時間は出ない。<code>Gather Merge</code> が必要なのは、各参加者の整列済みの出力を、集めた後も指定順に保ちたいときだ。小さい表や大量の結果転送では起動・受け渡しの負担が勝ち、実運用では予定数のワーカーを確保できない場合もある。<a href="https://www.postgresql.org/docs/19/parallel-plans.html">19 並列計画</a>・<a href="https://www.postgresql.org/docs/19/how-parallel-query-works.html">19 並列クエリの仕組み</a></p>
+<p><a id="ch8"></a></p>
+<h2>第8章　HASH分割した表で <code>IN (2,3,4)</code> は何表を開くか</h2>
+<p><code>PARTITION BY HASH (tenant_id)</code> に <code>MODULUS 8</code>、<code>REMAINDER 0</code> から <code>7</code> の子表を用意した。使うのはPostgreSQLのハッシュ結果で、テナント番号をそのまま8で割る計算とは異なる。まず実際の行の所属を <code>tableoid</code> で調べる。</p>
+<pre><code class="language-sql">SELECT tenant_id, tableoid::regclass, count(*) FROM event_parts
+WHERE tenant_id IN (2,3,4) GROUP BY 1,2 ORDER BY 1;
+</code></pre>
+<p><strong>実測〔8〕。</strong> 2は <code>event_p2</code>、3は <code>event_p1</code>、4は <code>event_p3</code> に各400行。この値では3表だが、別のIDが同じ子に入れば3個の定数でも2表以下になる。全6万件を持つテナント1は1つの子に集まる。HASH分割で均しやすいのはキーの分布で、巨大テナントを複数の子に分散する設計ではない。</p>
+<table>
+<thead>
+<tr>
+<th>同じ3個の値を渡す方法</th>
+<th style="text-align:right">19.0で実行した子</th>
+<th>観測した根拠</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>定数 <code>IN (2,3,4)</code></td>
+<td style="text-align:right">3 / 8</td>
+<td><code>Append</code> の下に最初からp1、p2、p3だけが載った</td>
+</tr>
+<tr>
+<td>Generic Planの <code>IN ($1,$2,$3)</code></td>
+<td style="text-align:right">3 / 8</td>
+<td>初期化時に <code>Subplans Removed: 5</code>。残った3走査が各400行</td>
+</tr>
+<tr>
+<td>Generic Planの <code>= ANY ($1)</code> に <code>int[]</code> を1個渡す</td>
+<td style="text-align:right">8 / 8</td>
+<td>8本すべて <code>loops=1</code>。5本は0行でも走査した</td>
+</tr>
+</tbody>
+</table>
+<p>固定長の3引数なら、計画時に各要素に対応する枝刈り手順を用意し、実行開始時に値を当てられる。長さも要素も未知の配列1個を受けるこのGeneric Planでは同じ枝刈りは起きず、表全体の10万行から1,200行を選んだ。子の <code>Filter</code> が共に <code>ANY</code> 表記になる場合でも、その引数が定数配列か <code>ARRAY[$1,$2,$3]</code> か <code>$1</code> だけかを確認する。ドライバが生成するSQLの形も再現条件に含めたい。</p>
+<p>枝刈り（pruning）が使うのはパーティション境界であり、各子に索引があるかどうかとは独立だ。実習では残った <code>event_p1</code> の6,800行をSeq Scanし、6,400行をFilterで除外した。計画時に除外されれば木に出ず、初期化時なら <code>Subplans Removed</code> が手掛かり。Nested Loopなどで実行中に値が変わる場合は、子ごとの <code>loops</code> や <code>(never executed)</code> を見る。ただし後者はLimitなどの早期終了でも出るので、親の働きも確かめる。宣言的分割は10、HASH分割と実行時pruningは11から。<a href="https://www.postgresql.org/docs/19/ddl-partitioning.html">19 パーティションと枝刈り</a>・<a href="https://www.postgresql.org/docs/11/release-11.html">11リリースノート</a></p>
+<p><a id="ch9"></a></p>
+<h2>第9章　同じSQLで、大きなテナントだけ読み方が変わる</h2>
+<p><code>PREPARE total_chars(int) AS SELECT sum(length(note)) FROM events WHERE tenant_id = $1;</code> を同一接続で実行する。<code>note</code> は索引に含めていない。Custom Planは渡された値を使って計画し、Generic Planは値によらず計画を再利用する。〔9〕では <code>SET LOCAL plan_cache_mode</code> で両方を試した。</p>
+<table>
+<thead>
+<tr>
+<th>パラメータ</th>
+<th style="text-align:right">実際の行</th>
+<th>Customの走査（推定行）</th>
+<th>Genericの走査（推定行）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2</td>
+<td style="text-align:right">400</td>
+<td>Bitmap Heap Scan（400）</td>
+<td>Bitmap Heap Scan（990）</td>
+</tr>
+<tr>
+<td>1</td>
+<td style="text-align:right">60,000</td>
+<td>Seq Scan（60,000）</td>
+<td>Bitmap Heap Scan（990）</td>
+</tr>
+</tbody>
+</table>
+<p>Genericの990はここでは <code>100,000 ÷ 101 ≈ 990</code>。テナント1は全体の6割なので、値を知るCustomはHeapを一巡する。Genericでも走査は正しい6万行を上の集約に渡すが、索引を調べたうえでHeapの1,640ページ全部を訪れた。<code>EXPLAIN EXECUTE</code> の条件式に <code>$1</code> が残るか、<code>= 1</code> のように値が入るかでも区別できる。</p>
+<p><code>plan_cache_mode=auto</code> のパラメータ付きPrepared Statementは、通常最初の5回をCustomで計画し、その推定コストの平均とGenericの推定コストを比較する。再計画の負担に見合うかで以降の選択が決まる。「6回目から必ずGeneric」「遅かった実測時間を学習する」はいずれも誤読である。同じ接続の <code>pg_prepared_statements.generic_plans/custom_plans</code> で利用回数を確認できる。〔9〕の各2回は強制比較の結果。<code>EXPLAIN (GENERIC_PLAN)</code> は実行せずプレースホルダ付きSQLを調べられ、<code>ANALYZE</code> と併用できない。実値でのループや枝刈りを見る場合は <code>EXPLAIN (ANALYZE) EXECUTE ...</code> を使う。<a href="https://www.postgresql.org/docs/19/sql-prepare.html">19 PREPARE</a>・<a href="https://www.postgresql.org/docs/19/sql-explain.html">19 EXPLAIN</a></p>
+<p><a id="ch10"></a></p>
+<h2>第10章　ソートが一時ファイルに出たことを確かめる</h2>
+<p><code>SELECT id, note FROM events ORDER BY note, id</code> は10万行、推定 <code>width=84</code>。<strong>手計算</strong>すると出力の中身だけで <code>100,000 × 84 ≈ 8.0 MiB</code> になる。ソートにはソートキーやタプル管理用の領域も要る。〔10〕では同じトランザクション内で <code>work_mem</code> だけを変えた。</p>
+<table>
+<thead>
+<tr>
+<th>work_mem</th>
+<th>実測したSort Method</th>
+<th>実行時の表示</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>64 kB</td>
+<td>external merge</td>
+<td><code>Disk: 9320kB</code>、<code>temp read=4643 written=4895</code></td>
+</tr>
+<tr>
+<td>32 MB</td>
+<td>quicksort</td>
+<td><code>Memory: 13201kB</code>、一時ブロックの表示なし</td>
+</tr>
+</tbody>
+</table>
+<p>8 KiB × 4,895 ≈ 38.2 MiB。<code>Disk</code> の約9.1 MiBより大きいのは、一時領域の大きさと複数回の読み書きで生じる転送量を別々に数えているからだ。どちらの計画も <code>Planning: Memory: used=18kB allocated=24kB</code> を出した。これはプラン作成時の数字。実行中のSortの13,201 kBとは測定対象が違う。</p>
+<p><code>work_mem</code> は同時に動く演算ごとの目安であり、接続単位の総上限とは違う。Hashの予算には <code>hash_mem_multiplier</code>（実習では2）も効く。並列化すればプロセスごとの作業領域もあり、複数の文やノードが重なる。実習の <code>SET LOCAL</code> で一時I/Oが消えた事実から、全接続の既定値を同じだけ引き上げられるとは判断できない。<a href="https://www.postgresql.org/docs/19/runtime-config-resource.html">19 リソース設定</a></p>
+<p>18の非同期I/OはSeq Scan、Bitmap Heap Scan、VACUUMなどが対象。19の <code>EXPLAIN (ANALYZE, IO)</code> は対応する走査で先読み距離・容量、要求数・サイズ・待ちなどを表示する。今回の走査は <code>shared hit=1640</code>、<code>Prefetch: avg=1.00 max=1 capacity=94</code>。先読み表示から物理ディスクの帯域は算出できない。<code>track_io_timing</code> を有効にした <code>BUFFERS</code> の読み書き時間や、OS側の観測と突き合わせる。一時ファイル書き出しを説明したいなら、ここではSortの <code>temp written</code> が直接の手掛かりだ。<a href="https://www.postgresql.org/docs/19/sql-explain.html">19 EXPLAIN</a>・<a href="https://www.postgresql.org/docs/18/release-18.html">18リリースノート</a></p>
+<p><strong>JITは仕様からの解説で、本実習では未計測。</strong> JIT対応ビルドでは、計画時の推定総コストと <code>jit_above_cost</code> などの閾値から式評価等をコンパイルするか決める。時間のかかるCPU主体の集計では節約できる反面、短い検索は生成・最適化の費用を回収しにくい。対応環境では同一データ・同じ計画で <code>SET LOCAL jit = on/off</code> を切り替え、<code>EXPLAIN ANALYZE</code> のJIT生成時間と <code>Execution Time</code> を比較する。<a href="https://www.postgresql.org/docs/19/jit-decision.html">19 JITの選択基準</a></p>
+<p><a id="ch11"></a></p>
+<h2>第11章　本番の遅い1回と、何千回もの安い検索を見分ける</h2>
+<p>「昨日から遅い」と聞いたら、対象の時間帯とSQLの形に加え、大テナントか小テナントか、待たされたのが全呼び出しか一部かを確かめたい。平均の速い検索でも、呼び出し回数が多ければ総負荷の上位になりうる。</p>
+<table>
+<thead>
+<tr>
+<th>知りたいこと</th>
+<th>観測手段</th>
+<th>そこから分かる範囲</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>いま何を待っているか</td>
+<td><code>pg_stat_activity</code> の <code>state</code>、<code>wait_event_type</code>、<code>wait_event</code>、必要なら <code>pg_blocking_pids(pid)</code></td>
+<td>その瞬間の待機。<code>active</code> とロック待ちは両立する。過去の1回を復元する記録ではない</td>
+</tr>
+<tr>
+<td>どのSQLに時間が集まったか</td>
+<td><code>pg_stat_statements</code> の <code>calls</code>、<code>total_exec_time</code>、<code>shared_blks_read</code>、<code>temp_blks_written</code> の期間差分</td>
+<td>正規化した文の集計。同じ形の文に異なるテナント・計画が混在しうる</td>
+</tr>
+<tr>
+<td>遅かったときの木はどうだったか</td>
+<td><code>auto_explain</code> のしきい値・サンプリング、必要時だけ <code>log_analyze</code> と <code>log_buffers</code></td>
+<td>実行された文の計画。ノード計時を有効にするとログ対象外の実行にも計測負担が出うる</td>
+</tr>
+<tr>
+<td>I/Oの増加がサーバー全体にも見えるか</td>
+<td><code>pg_stat_io</code>（16以降）の差分をbackend type・object・context別に集計</td>
+<td>バックエンド種別などの累積。特定テナントの単一実行には直接対応しない</td>
+</tr>
+</tbody>
+</table>
+<p>例えば拡張導入済みのDBで次のSQLを採る。<strong>これは運用時の採取例で、実測ログ〔11〕は拡張を必要としない <code>pg_stat_activity</code> のみ。</strong></p>
+<pre><code class="language-sql">SELECT queryid, calls, round(total_exec_time::numeric, 1) AS total_ms,
+       round(mean_exec_time::numeric, 2) AS mean_ms,
+       shared_blks_read, temp_blks_written
+FROM pg_stat_statements
+WHERE dbid = (SELECT oid FROM pg_database WHERE datname = current_database())
+ORDER BY total_exec_time DESC LIMIT 10;
+</code></pre>
+<p><code>pg_stat_statements</code> は共有ライブラリの事前ロード・再起動、クエリID計算、対象DBでの <code>CREATE EXTENSION</code> が前提。期間を比べるなら同じ統計エントリ（DB、ユーザー、queryid、toplevel）の前後差を採り、リセットやエントリの入れ替わりを確認する。期間内平均は <code>Δtotal_exec_time / Δcalls</code>。上の <code>mean_ms</code> は累積期間の平均であり、p95や最も遅い1回の値ではない。<code>auto_explain</code> のログは期間・対象を絞り、<code>log_timing=off</code> も選択肢。パラメータ値や計画に現れるリテラルにも注意して共有する。<a href="https://www.postgresql.org/docs/19/pgstatstatements.html">19 pg_stat_statements</a>・<a href="https://www.postgresql.org/docs/19/auto-explain.html">19 auto_explain</a>・<a href="https://www.postgresql.org/docs/19/monitoring-stats.html">19 累積統計</a></p>
+<p>元資料p.45の相談の仕方に今なら、サーバー版、同じSQLと引数の形、計画全文、採取時刻、関連するテーブル・索引定義、最近の更新量とANALYZE時刻、計画に関係する設定、キャッシュ条件を添える。ロック待ちなら計画を変えても原因は残る。実データを共有せず、偏りや行幅を保った生成データでどこまで再現できるかを見る。</p>
+<p><a id="ch12"></a></p>
+<h2>第12章　VACUUM、表を書き直す操作、オンライン再編成</h2>
+<p>原資料pp.39–40は、小さなはずの表のSeq Scanに時間が掛かり、<code>VACUUM FULL</code> の前後でHeapのページ数を比べる例だった。今も最初の問いは「見えている行数に対して、いくつのページを読むのか」。<code>pg_relation_size</code> は既定で主フォークのサイズ、<code>pg_total_relation_size</code> は索引やTOASTなども含む。<code>n_dead_tup</code> は推定で、1行の幅・空き領域の分布・索引肥大を一つの値にまとめる指標ではない。<a href="https://www.postgresql.org/docs/19/functions-admin.html">19 DBオブジェクトのサイズ</a>・<a href="https://www.postgresql.org/docs/19/routine-vacuuming.html">19 VACUUMの運用</a></p>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>主な目的と動き</th>
+<th>運用上の違い</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ANALYZE</code></td>
+<td>プランナの統計を更新</td>
+<td>再利用領域の回収はVACUUMの仕事</td>
+</tr>
+<tr>
+<td>通常の <code>VACUUM</code></td>
+<td>不要バージョンの領域を再利用可能にし、可視性管理・凍結を進める</td>
+<td>通常はファイル内の空きになる。末尾の空きページを切り詰められる場合もある</td>
+</tr>
+<tr>
+<td><code>VACUUM FULL</code> / <code>CLUSTER</code></td>
+<td>表を書き直して縮める / 指定索引に沿って並べ直す</td>
+<td>通常処理中は <code>ACCESS EXCLUSIVE</code>。物理順は後の更新に伴い崩れる</td>
+</tr>
+<tr>
+<td><code>REINDEX CONCURRENTLY</code></td>
+<td>通常の読み書きを許しながら索引を再構築</td>
+<td>Heapのサイズや行順を改善する操作ではない</td>
+</tr>
+<tr>
+<td>外部拡張 <code>pg_repack</code></td>
+<td>別表へコピーし、トリガーで記録した差分を反映、交換</td>
+<td>専用クライアントと拡張。開始・交換に短い排他ロック。フル再編成には主キーまたは全行対象でキー列がNOT NULLの一意索引が必要</td>
+</tr>
+<tr>
+<td>19組み込み <code>REPACK (CONCURRENTLY)</code></td>
+<td>新しいHeap・索引を作り、論理デコードで更新差分を反映、交換</td>
+<td>長いコピー中も通常の読み書きができる。最後の交換には <code>ACCESS EXCLUSIVE</code> が必要</td>
+</tr>
+</tbody>
+</table>
+<p><strong>実測〔12〕。</strong> 長さ200の文字列を持つ2万行の表から、5件ごとに1件を残し16,000行を削除。通常の <code>VACUUM (ANALYZE)</code> 後は4,000行、主フォーク4,825,088バイト（589ページ）。続けて下記を実行すると同じ4,000行、1,048,576バイト（128ページ）になった。途中の空きが詰まった。19.0の <code>wal_level=replica</code>、<code>max_repack_replication_slots=5</code>、主キーを持つ通常のログ付きHeapで実行した。別セッションからの同時更新・ロック待ち時間はこの実験では測っていない。</p>
+<pre><code class="language-sql">REPACK (CONCURRENTLY, ANALYZE) archive USING INDEX archive_pkey;
+SELECT count(*), pg_relation_size('archive') FROM archive;
+</code></pre>
+<p>標準の同時再編成には、対象表の <code>MAINTAIN</code> 権限、主キーまたは索引によるレプリカアイデンティティ、空きスロットなどの条件がある。パーティション親・UNLOGGED表などは対象外で、トランザクションブロック内では実行できない。新しい表と索引のコピーが収まる空き容量が必要で、ソートや並行更新の記録にも容量が要る。コピー中のロックは <code>SHARE UPDATE EXCLUSIVE</code>。最後の交換を待つ間に更新が積もれば、排他区間も長くなりうる。進捗は19の <code>pg_stat_progress_repack</code> で確認できる。さらに同時再編成はMVCC-safeではなく、開始前の古いスナップショットを使う同時トランザクションからは、交換のコミット後に対象表が空に見えることがある。<a href="https://www.postgresql.org/docs/19/sql-repack.html">19 REPACKの制約・リソース・同時実行</a>・<a href="https://www.postgresql.org/docs/19/progress-reporting.html">19 進捗報告</a></p>
+<p>外部 <code>pg_repack</code> のプロジェクト文書1.5.3が列挙する対応範囲は9.5–18（確認日2026-11-27）。同文書のフル再編成の空き容量の目安は「表＋索引の合計の約2倍を追加で確保」。19組み込みとは差分取得方式も前提も異なる。拡張版を19で動かせるとはこの一覧から判断できず、本稿でも拡張版は未実測。肥大した対象がHeapか索引か、書き込みや古いスナップショットがどれだけ続くかで選択は変わる。<a href="https://reorg.github.io/pg_repack/">pg_repack 1.5.3 公式マニュアル</a>・<a href="https://www.postgresql.org/docs/19/sql-reindex.html">19 REINDEX</a></p>
+<p><a id="ch13"></a></p>
+<h2>第13章　デバッグ実例。最新20件を返すために11,381件を捨てた</h2>
+<p>架空の運用画面に「未処理のイベントを新しい順に20件」表示する。テナント1だけ件数が多い。第3章で行数推定は100に直した。第2章でVMも整えた。それでもなお改善の余地があるか、まず次の計画で見当をつけよう。</p>
+<pre><code class="language-sql">SELECT created_at FROM events
+WHERE tenant_id = 1 AND status = 'open'
+ORDER BY created_at DESC LIMIT 20;
+</code></pre>
+<p><strong>① 初期状態を読む。</strong> 〔13a〕にSortはなく、<code>Heap Fetches: 0</code>。<code>Index Cond</code> はテナントID、<code>Filter</code> はstatus、<code>Rows Removed by Filter: 11381</code>。必要な20件が出るまでに <strong>11,381 + 20 = 11,401件</strong> の索引候補について判定した。この時刻順ではテナント1のイベントが1,000秒につき600件あり、そのうちopenは1件。最新行がopenなので、次の19件を含めて <code>1 + 19 × 600 = 11,401</code>。偏りから結果をもう一度導ける。</p>
+<p><strong>② 仮説を一つ変える。</strong> その検索が常に <code>status='open'</code> なら、openだけを含み、テナント内で時刻順の索引を作れる。キーに含める列を増やす方法もあるが、この検索では部分索引の述語が候補そのものを減らす。</p>
+<pre><code class="language-sql">CREATE INDEX events_open_recent ON events (tenant_id, created_at DESC)
+WHERE status = 'open';
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>19.0実測</th>
+<th style="text-align:right">変更前〔13a〕</th>
+<th style="text-align:right">変更後〔13b〕</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>読んだ索引</td>
+<td style="text-align:right"><code>events_tenant_time</code></td>
+<td style="text-align:right"><code>events_open_recent</code></td>
+</tr>
+<tr>
+<td>Sort / Heap Fetches</td>
+<td style="text-align:right">なし / 0</td>
+<td style="text-align:right">なし / 0</td>
+</tr>
+<tr>
+<td>出力 / statusで除外</td>
+<td style="text-align:right">20 / 11,381</td>
+<td style="text-align:right">20 / Filterなし</td>
+</tr>
+<tr>
+<td>走査の共有ブロックアクセス</td>
+<td style="text-align:right">60 hit</td>
+<td style="text-align:right">1 hit + 2 read</td>
+</tr>
+<tr>
+<td>Execution Time（各1回）</td>
+<td style="text-align:right">0.971 ms</td>
+<td style="text-align:right">0.087 ms</td>
+</tr>
+</tbody>
+</table>
+<p><strong>③ 結果と理由を照合する。</strong> 作成前後の20個の時刻を降順の配列で比較し、一致を確認した。説明できる差は、必要な順序を保ったまま、関係しない候補の判定が消えたこと。時間比を一般化するには複数回の測定、キャッシュ状態、書き込み時の追加負担も調べる。なお時刻が重複する実データなら <code>ORDER BY created_at DESC, id DESC</code> のように順序と索引を揃え、境界の20件目を一意に決める。<a href="https://www.postgresql.org/docs/19/indexes-partial.html">19 部分索引</a>・<a href="https://www.postgresql.org/docs/19/indexes-ordering.html">19 ORDER BYと索引</a></p>
+<p><strong>条件が変わると結論も変わる。</strong> SQLを <code>status=$2</code> に変えたGeneric Planには、その値がopenだという保証がなく、この述語の部分索引を採用できない。原資料pp.41–43のJOIN・IN・EXISTSの書き換えでもまず結果の意味を確かめる。結合先が2行一致すれば普通のJOINは元の行を2回返すが、EXISTSは存在だけを判定する。<code>NOT IN</code> ではNULLも効く。意味が同じ条件で初めて計画やアクセス量を比べられる。<a href="https://www.postgresql.org/docs/19/indexes-partial.html">19 部分索引の述語</a>・<a href="https://www.postgresql.org/docs/19/functions-subquery.html">19 副問い合わせ式</a></p>
+<p>ある計画を説明するとき、今回ならこう言える。「プランナはテナント1にopenが100件あると知っていた。既存索引は希望の時刻順で、20件で止められる。ただしその索引にはclosedも混じり、実際には11,381件を捨てた。openだけの時刻順の索引を加えると、同じ20件を3回の共有ブロックアクセスで返せた」。演算子名に続いて、<strong>何を予想し、どこまで読み、どの観測がその説明を裏づけるか</strong>を言えたら、この実行計画は読めている。</p>
+</main>
+</body></html>
