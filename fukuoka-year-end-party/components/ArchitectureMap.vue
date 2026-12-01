@@ -4,7 +4,7 @@ import discordIcon from '../assets/discord.svg'
 </script>
 
 <template>
-  <svg class="architecture-map" viewBox="50 55 1140 1100" role="img" aria-label="RSS and Discord are outside the My Mac boundary. RSS reaches the Outbox through the Feed Fetcher. Discord reaches the Inbox through the Discord Event Listener. Both boxes lead to the Notifier. GPT-5.5 Terra replies to Discord.">
+  <svg class="architecture-map" viewBox="50 55 1140 1100" role="img" aria-label="RSS and Discord are outside the My Mac boundary. RSS reaches the Outbox through the Feed Fetcher. Discord reaches the Inbox through the Discord Event Listener. Both boxes lead to the Notifier. GPT-6.1 Terra replies to Discord.">
     <defs>
       <marker id="niao-map-tip" viewBox="0 0 14 14" refX="11" refY="7" markerWidth="3.7" markerHeight="3.7" orient="auto">
         <path d="M1 1 12 7 1 13Z" fill="#241642"/>
@@ -47,7 +47,7 @@ import discordIcon from '../assets/discord.svg'
       <text x="604" y="538">Discord<tspan x="604" dy="47">Event Listener</tspan></text>
       <text x="850" y="595" class="session">Codex<tspan x="850" dy="39">Session</tspan></text>
       <text x="748" y="732">Context…</text>
-      <text x="1046" y="644">GPT-5.5<tspan x="1046" dy="45">Terra</tspan></text>
+      <text x="1046" y="644">GPT-6.1<tspan x="1046" dy="45">Terra</tspan></text>
       <text x="258" y="961">Outbox</text><text x="527" y="961">Inbox</text><text x="873" y="964">Notifier</text>
     </g>
   </svg>
