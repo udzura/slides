@@ -87,3 +87,15 @@
 .queue-demo pre { width:fit-content; margin:32px 0 0; padding:22px 26px; background:var(--navy); color:#ffda37; border-radius:14px; box-shadow:8px 8px #ff80b9; transform:rotate(-1deg) }
 .queue-demo code { font:30px/1.6 var(--mono); white-space:pre }
 .queue-demo mark { background:#ffda37; color:var(--navy); padding:0 .12em; border-radius:4px }
+
+.architecture-reveal { position:absolute; inset:0; z-index:2; display:grid; place-items:center; background:var(--bg); pointer-events:none }
+
+.logo-route .rss-cloud {
+  min-width:178px;
+  padding:24px 20px;
+  border:0;
+  border-radius:0;
+  background:transparent url('./assets/rss-cloud.svg') center / 100% 100% no-repeat;
+  box-shadow:none;
+  filter:drop-shadow(4px 5px 0 var(--navy));
+}

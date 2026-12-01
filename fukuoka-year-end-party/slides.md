@@ -71,11 +71,13 @@ ink: violet
 ---
 
 <div class="hero"><h1>Here’s how<br><em>it works.</em></h1></div>
+<div v-click class="architecture-reveal"><ArchitectureMap /></div>
 
 <!--
 0:55–1:00
 
 Here’s how it works.
+[Click. Show the sketch for a beat, then advance.]
 -->
 
 ---
@@ -168,7 +170,7 @@ ink: cream
 
 <h1>Subscribe to <em>a feed.</em></h1>
 <div class="route logo-route">
-  <b><img src="./assets/rss.svg" alt="">RSS feed</b>
+  <b class="rss-cloud"><img src="./assets/rss.svg" alt="">RSS feed</b>
   <div class="arrow"><small>new item</small><span class="flow-arrow">→</span></div>
   <b><img src="./assets/go-logo.png" alt="Go">RSS fetcher</b>
   <div class="arrow"><small>enqueue</small><span class="flow-arrow">→</span></div>
