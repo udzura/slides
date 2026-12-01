@@ -1,0 +1,1 @@
+var e=`/slides/2026/fukuoka-year-end-party/assets/niao-CPOViPjb.png`;export{e as t};

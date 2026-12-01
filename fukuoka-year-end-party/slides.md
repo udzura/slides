@@ -1,378 +1,256 @@
 ---
 theme: default
-title: Road (Load) to Miyazaki
+title: The Simplest AI Agent?
 author: Uchio Kondo (@udzura)
-info: A five-minute trip from Fukuoka to Miyazaki.
 layout: poster
-ink: blue
-travel: true
-burst: cover-pop
+ink: mint
 defaults:
   layout: poster
 transition: slide-left
 routerMode: hash
-colorSchema: light
-aspectRatio: 16/9
+preloadImages: false
 canvasWidth: 980
+aspectRatio: 16/9
 fonts:
   provider: none
-drawings:
-  enabled: false
-presenter: true
-record: false
-mdc: true
-favicon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50"><circle cx="25" cy="25" r="21" fill="gold" stroke="navy" stroke-width="3"/></svg>'
 ---
 
-<div class="cover-copy">
-<h1>Road <em>(Load)</em><br>to Miyazaki</h1>
-<p>Fukuoka → Miyazaki</p>
-<div class="byline">@udzura <a href="https://moneyforward.connpass.com/event/411467/" target="_blank">Fukuoka Tech LT Year-End Party 2026</a></div>
-</div>
-<CoastCard travel />
+<div class="hero"><h1>The Simplest<br><em>AI Agent?</em></h1><p>Talking to my local Codex from Discord</p><strong class="tag">udzura / SmartHR</strong></div>
 
 <!--
-0:00–0:03
+0:00–0:12
 
-Hi, Fukuoka! Who’s up for a trip?
+Hello, world. I’m udzura. I work at SmartHR.
+
+Do you use an AI agent?
+[Look around. Pause.]
+
+Mine is called Niao. Let me show you.
 -->
 
 ---
-ink: yellow
-travel: true
+ink: pink
 ---
 
-<script setup>
-import portrait from './assets/udzura.png'
-</script>
-
-<div class="speaker-intro">
-<img :src="portrait" alt="udzura at a lectern">
-<div><h1>I’m udzura.</h1><p>I work at SmartHR.</p></div>
-</div>
+<div class="split"><h1>Review<br><em>this PR.</em></h1><ChatExample request="Can you review this PR?" link="Pull request #42" reply="The new flag looks good. Can we add a test for the default?" /></div>
 
 <!--
-0:03–0:08
+0:12–0:35
 
-I’m udzura. I work at SmartHR.
+Niao is on Discord.
+Say a pull request comes in.
+
+Can the agent review this?
+[Click. Let the reply appear.] Yes!
 -->
 
 ---
-ink: blue
-travel: true
+ink: sun
 ---
 
-<WinterGust />
-<div class="ask"><h1>It’s <em>chilly</em> in Fukuoka,<br>isn’t it?</h1></div>
+<div class="split"><h1>Sum up<br><em>this site.</em></h1><ChatExample request="Can you sum up this site?" link="https://rubykaigi.org/2027/" reply="RubyKaigi 2027 is in Miyazaki, Japan. It runs from April 14 to 16." /></div>
 
 <!--
-0:08–0:15
+0:35–0:55
 
-Cold out there, isn’t it? I miss the sun.
-Let’s head south.
+What if I want a quick look at a website?
+
+Can the agent sum it up?
+[Click. Let the reply appear.] Yes!
 -->
 
 ---
-ink: yellow
-travel: true
-burst: ticket-pop
-burstAt: 1
+ink: violet
 ---
 
-<div class="ticket">
-<div class="ticket-main">
-<div class="overline">NEXT STOP</div>
-<h1>Miyazaki.</h1>
-<p>Ever been?</p>
-<div class="ticket-reveal" v-click><strong>RubyKaigi 2027</strong><span>An international Ruby conference</span></div>
-</div>
-<div class="ticket-stub"><span>APRIL</span><strong>14<br>–16</strong><span>2027</span></div>
-</div>
+<div class="hero"><h1>Here’s how<br><em>it works.</em></h1></div>
 
 <!--
-0:15–0:35
+0:55–1:00
 
-Miyazaki! Who’s been there?
-*[Look for hands.]*
-
-Here’s a good time to go. April fourteenth to sixteenth, twenty twenty-seven.
-What’s happening then?
-
-*[Click.]* RubyKaigi!
-People come from all over the world to talk about Ruby.
+Here’s how it works.
 -->
 
 ---
-ink: red
+ink: mint
 ---
 
-<div class="ask">
-<p>Show of hands.</p>
-<h1>Who writes <em>Ruby?</em><br>Who uses <em>Rails?</em></h1>
-</div>
+<div class="hero mac-hero"><h1>It all runs<br><em>on my Mac.</em></h1><div class="laptop" role="img" aria-label="A silver laptop with an open terminal"><div class="laptop-lid"><span aria-hidden="true">❯ ▍</span></div><div class="laptop-base"></div></div><div v-click class="codex-bubble">Powered by Codex!</div></div>
 
 <!--
-0:35–0:49
+1:00–1:15
 
-Quick show of hands. Who’s written Ruby? Who’s used Rails?
-*[Give people a moment.]*
+First of all, I don’t rent a server for this.
+She lives on my Mac!
 
-And who’s heard someone say this?
+[Click.] And one Codex session does all the thinking.
 -->
 
 ---
-ink: paper
-transition: fade
+ink: sun
 ---
 
-<div class="news">
-<div class="news-mast">The Internet</div>
-<div class="news-rule">OPINION <span>THE COMMENT SECTION</span></div>
-<h1>“Ruby is <span class="dead">dead</span>.”</h1>
-<p>Anyone heard that one?</p>
-</div>
+<div class="hero mail-hero"><h1>Give it two<br><em>mailboxes.</em></h1><div class="stamp">Both live in SQLite.</div><MailPair /></div>
 
 <!--
-0:49–1:01
+1:15–1:30
 
-*[Let the headline land.]* “Ruby is dead.”
+I gave Niao’s Codex session two mailboxes.
 
-*[Pick up the pace.]* Imagine you’re Ruby. You open the paper. And there’s your name.
-*[Pause for a beat, then advance.]*
+An inbox for requests from Discord.
+An outbox for posts from other apps.
 -->
 
 ---
-ink: yellow
+ink: mint
 ---
 
-<div class="meme-copy"><h1>That’s<br><em>news</em><br>to me.</h1><p>Ruby, reading its own obituary</p></div>
-<script setup>
-import obituary from './assets/obituary.webp'
-</script>
-
-<img class="meme-art" :src="obituary" alt="A very much alive ruby reads its own obituary over coffee.">
+<h1>Inbox: <em>a request.</em></h1>
+<MailRoutes :nodes="['Listener', 'SQLite|Inbox', 'Codex', 'Discord']" :arrows="['save', 'read', 'send']" />
+<p>Codex replies directly, then marks the request as handled.</p>
 
 <!--
-1:01–1:12
+1:30–2:00
 
-*[Quietly, as Ruby.]* “Oh. That’s news to me.”
+Remember my review request?
+The listener saves messages in the inbox in the order they arrive.
 
-Ruby is alive. And lately, it’s getting faster.
-Let me show you how.
+Codex reads it a moment later, reviews the code, and sends a reply.
 -->
 
 ---
-ink: paper
+ink: cream
 ---
 
-<h1 class="section-title compile-title">Compilation can make Ruby faster.</h1>
-<div class="lanes">
-<div><span class="mono">JUST IN TIME</span><h2>While it runs.</h2><p>Ruby’s YJIT and ZJIT compile code during execution.</p></div>
-<div><span class="mono">AHEAD OF TIME</span><h2>Before it runs.</h2><p>Spinel builds a native executable you can run later.</p></div>
+<h1>Just listen to the<br><em>Discord Gateway.</em></h1>
+<div class="route logo-route">
+  <b><img src="./assets/discord.svg" alt="">Discord Gateway</b>
+  <div class="arrow"><small>post event</small><span class="flow-arrow">→</span></div>
+  <b><img src="./assets/go-logo.png" alt="">Go listener</b>
+  <div class="arrow"><small>save</small><span class="flow-arrow">→</span></div>
+  <b class="box"><small>SQLite</small>Inbox</b>
 </div>
 
 <!--
-1:12–1:33
+2:00–2:20
 
-A compiler turns your code into instructions a machine can run.
+It’s simple. I wrote a little program in Go.
+It listens to the Discord Gateway.
 
-Ruby has YJIT and ZJIT.
-They do that work **while** your program runs.
-
-What if we did it **before** the program runs?
+When I post a message, the listener gets the event and saves it in SQLite.
+Then it waits for the next one. That’s the whole loop.
 -->
 
 ---
-ink: blue
-burst: gem-pop
+ink: pink
 ---
 
-<div class="spinel-head"><div><h1>Spinel.</h1><p>Matz’s AI-assisted Ruby compiler</p></div><div class="big-gem" aria-hidden="true"></div></div>
-<div class="console compact"><div><span>$</span> spinel hello.rb</div><div><span>$</span> ./hello</div><div class="output">Hello, Fukuoka!</div></div>
-<div class="fine"><a href="https://github.com/matz/spinel" target="_blank">github.com/matz/spinel ↗</a></div>
+<h1>Outbox: <em>a post.</em></h1>
+<MailRoutes :nodes="['Another app', 'SQLite|Outbox', 'Go sender', 'Discord']" :arrows="['enqueue', 'ready', 'post']" />
 
 <!--
-1:33–1:57
+2:20–2:45
 
-That’s what Spinel does.
-Matz, the creator of Ruby, is building it with help from AI.
-
-I give Spinel a Ruby file. It turns my Ruby into C.
-A C compiler builds the final program.
-
-Then I run it. “Hello, Fukuoka!”
+Now suppose another app has something to tell me.
+All it has to do is write a post to the outbox.
 -->
 
 ---
-ink: paper
+ink: cream
 ---
 
-<div class="wardite-head"><div class="overline">MY TEST CASE</div><h1>Wardite.</h1><p>I wrote a WebAssembly runtime in Ruby.</p></div>
-<WasmImpact />
+<h1>Subscribe to <em>a feed.</em></h1>
+<div class="route logo-route">
+  <b><img src="./assets/rss.svg" alt="">RSS feed</b>
+  <div class="arrow"><small>new item</small><span class="flow-arrow">→</span></div>
+  <b><img src="./assets/go-logo.png" alt="Go">RSS fetcher</b>
+  <div class="arrow"><small>enqueue</small><span class="flow-arrow">→</span></div>
+  <b class="box"><small>SQLite</small>Outbox</b>
+</div>
+<p>The fetcher’s job ends with one write.</p>
 
 <!--
-1:57–2:17
+2:45–3:17
 
-So I tried Spinel on a bigger program. One I wrote myself.
-It’s called Wardite.
+Take my RSS app, for example.
+It checks a feed. When it finds a new article, it writes an item into SQLite.
 
-It runs WebAssembly files. Wasm, for short.
-
-*[Follow the logo.]* A Wasm file goes in. Wardite runs it.
-Out comes the answer. Forty-two.
-
-I wrote the whole runtime in Ruby.
+That’s all.
 -->
 
 ---
-ink: paper
+ink: violet
 ---
 
-<h1 class="chart-title">First, just compile it.</h1>
-<MixChart />
+<h1>What wakes <em>Codex?</em></h1>
+<div class="route poll-route"><b>Go notifier</b><div class="arrow"><small>polls both</small><span class="flow-arrow">→</span></div><div class="poll-boxes"><b class="box">Inbox <small>New request?</small></b><b class="box">Outbox <small>Article needs a summary?</small></b></div></div>
+<div v-click class="wake"><span>Found one? The notifier runs</span><code>codex queue --thread … --resume</code><strong>→ Codex chat</strong></div>
 
 <!--
-2:17–2:39
+3:17–3:40
 
-Here’s a small test. It mixes numbers a hundred thousand times.
+OK. We’ve got requests in SQLite. Now what?
 
-With regular Ruby? Just over a second.
-Then I compiled Wardite with Spinel. Same code. Same test.
+My Go notifier checks both boxes regularly.
+A new request in the inbox? An article waiting for a summary in the outbox?
 
-About a third of a second. Three times as fast.
+So what happens when it finds one?
+[Pause. Click.] Codex queue. That’s how Go wakes my chat.
+What does it tell Codex?
 -->
 
 ---
-ink: blue
+ink: sun
 ---
 
-<h1 class="section-title">I rewrote the inner loop.</h1>
-<div class="instruction-strip"><code>get a</code><code>get b</code><code>add</code></div>
-<div class="fold"><span aria-hidden="true">↓</span><strong>add a, b</strong></div>
-<p class="loop-caption">Wardite figures out where the values live ahead of time.<br><b>I still wrote the whole thing in Ruby.</b></p>
+<div class="queue-demo"><h1>codex <em>queue</em></h1><pre><code>codex queue --thread "$THREAD_ID" &#92;
+  --resume &#92;
+  --message <mark>"Check the inbox and reply."</mark></code></pre></div>
 
 <!--
-2:39–3:01
+3:40–4:07
 
-Could I go faster? Take a simple add.
+Here’s the trick. Normally, I type a prompt into my Codex session myself.
+With Niao, the Go notifier sends the prompt automatically.
 
-My old engine put two numbers on a stack.
-Then it took them off again. Just to add them.
+[Point to the highlighted prompt.] “Check the inbox and reply.” That’s the message. The thread ID tells Codex to use Niao’s session.
 
-My new engine works out where the numbers are first.
-Then it can add them directly.
-
-I made changes like that across the engine. Still all Ruby.
+[Pause.] And just like that, an ordinary Codex session becomes a Discord bot!
 -->
 
 ---
-ink: yellow
-burst: result-pop
+ink: pink
 ---
 
-<h1 class="chart-title">Same benchmark. New engine.</h1>
-<MixChart optimized />
+<div class="split"><h1>Isn’t it<br>just <em>Codex?</em></h1><div class="portrait" v-click><img src="./assets/niao.png" alt="Niao’s Discord icon"><b class="niao-quip">You rang? 👀</b></div></div>
 
 <!--
-3:01–3:20
+4:07–4:53
 
-*[Briskly.]* Remember that one second? Same test. Same answer.
+Wait. Isn’t that just Codex?
 
-*[Look up.]* Now?
+Well, I use Discord every day.
+When I have a question, I can ask Niao right in the chat.
+So I ask more often.
 
-*[Pause. Slow down.]* **Thirteen milliseconds.**
-*[Point to the number.]* **Eighty times as fast.**
+And the best part?
+[Pause. Click. Let the audience read Niao’s bubble.]
 
-That took both changes. Spinel **and** the new engine.
+Oh, come on. Look at that cute anime avatar!
 -->
 
 ---
-ink: navy
-burst: version-pop
-burstAt: 1
+ink: sun
+chrome: false
 ---
 
-<h1 class="section-title">Ruby can load Ruby.</h1>
-<p class="subhead">What if the Wasm file contains Ruby itself?</p>
-<div class="console demo"><div><span>$</span> wardite -- ruby.wasm --disable-gems \</div><div>&nbsp;&nbsp;&nbsp; -e <i>'puts RUBY_VERSION'</i></div><div class="output version-output" v-click>4.0.10</div></div>
+<div class="repo-card"><a class="repo" href="https://github.com/udzura/niao-disco">github.com/udzura/<strong>niao-disco</strong></a><img class="repo-qr" src="./assets/repo-qr.svg" alt="QR code for the niao-disco repository"></div>
 
 <!--
-3:20–3:39
+4:53–5:00
 
-Now for my favorite part. Ruby itself can be a Wasm file.
-So my Ruby program can load another Ruby.
+Curious about the code?
+[Give the audience a moment to scan.]
 
-Let’s ask that Ruby a question. “What version are you?”
-
-*[Click.]* Four point zero point ten.
-Ruby just ran Ruby.
--->
-
----
-ink: paper
-burst: startup-pop
-burstAt: 1
----
-
-<h1 class="chart-title">How fast does Ruby start?</h1>
-<p class="subhead">Start Ruby 4.0.10, print its version, exit.</p>
-<StartupChart />
-
-<!--
-3:39–4:16
-
-How long does that take? Start Ruby. Print the version. Exit.
-All these times are in milliseconds.
-
-*[Briskly, with a beat between numbers.]* Pulley? Three thirty. WAMR? Three oh two. Native Wasmtime? One oh one.
-
-*[Slow down.]* And Wardite?
-*[Click. Watch the bar with the audience. Wait for the 1.21× bubble.]*
-
-**One hundred and twenty-three milliseconds.** About twenty-two behind native Wasmtime.
-
-These are warm starts. Wasmtime saves the code it compiled.
-Wardite saves instructions and a startup snapshot.
-That lets it skip some work the next time.
--->
-
----
-ink: red
-burst: chant-pop
-burstAt: 1
-clicks: 1
----
-
-<div class="cheer-star" aria-hidden="true"></div>
-<div class="chorus"><p :style="{ visibility: $clicks >= 1 ? 'visible' : 'hidden' }">Once again!</p><h1>Ruby is as<br><em :class="{ rhyming: $clicks >= 1 }">fa<span>st</span> as Ru<span>st</span>!</em></h1><div class="qualifier">* On that one warm-start benchmark. Almost.</div></div>
-<button v-if="$clicks === 0 && $renderContext === 'slide'" class="chant-trigger" aria-label="Highlight the two st endings" @click.stop="$slidev.nav.next()"></button>
-
-<!--
-4:16–4:39
-
-Wasmtime is written in Rust. Wardite is written in Ruby.
-
-**Ruby is as fast as Rust!**
-
-*[Pause. Click to highlight both endings.]* Once again!
-*[Say it yourself, a little slower.]* **Ruby is as fast as Rust!**
-
-*[Quietly, after a beat.]* …Almost. On this one warm start.
--->
-
----
-ink: yellow
----
-
-<div class="closing-copy"><div class="overline">RUBYKAIGI 2027</div><h1>Ruby’s hot.<br>See you in<br><em>Miyazaki.</em></h1><p>April 14–16, 2027</p><a href="https://rubykaigi.org/2027/" target="_blank">rubykaigi.org/2027 ↗</a></div>
-<CoastCard />
-
-<!--
-4:39–5:00
-
-It’s cold in Fukuoka. But Ruby?
-*[Pause.]* **Ruby’s hot.**
-
-See you in Miyazaki. April fourteenth to sixteenth.
-Thank you!
+You can find Niao here. Thank you!
 -->
