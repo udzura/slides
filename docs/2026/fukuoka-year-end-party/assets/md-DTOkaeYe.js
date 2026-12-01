@@ -1,0 +1,3 @@
+import{E as e,R as t,Z as n,_ as r,g as i,gt as a,vt as o,x as s}from"./modules/shiki-BeEIwicL.js";import{t as c}from"./slidev/poster-C1ekU1aY.js";import{et as l,tt as u}from"./index-BNIajemX.js";var d={__name:`slides.md__slidev_12`,setup(d){let{$slidev:f,$nav:p,$clicksContext:m,$clicks:h,$page:g,$renderContext:_,$frontmatter:v}=u();return m.setup(),(u,d)=>(t(),r(c,o(e(a(l)(a(v),11))),{default:n(()=>[...d[0]||=[i(`div`,{class:`queue-demo`},[i(`h1`,null,[s(`codex `),i(`em`,null,`queue`)]),i(`pre`,null,[i(`code`,null,[s(`codex queue --thread "$THREAD_ID" \\
+  --resume \\
+  --message `),i(`mark`,null,`"Check the inbox and reply."`)])])],-1)]]),_:1},16))}};export{d as default};

@@ -1,6 +1,13 @@
 ---
 theme: default
 title: The Simplest AI Agent?
+seoMeta:
+  ogTitle: "The Simplest AI Agent?"
+  ogDescription: "Meet Niao, a Discord bot that talks to Codex on my Mac."
+  ogUrl: "https://udzura.jp/slides/2026/fukuoka-year-end-party/"
+  ogImage: "https://udzura.jp/slides/2026/fukuoka-year-end-party/og.png"
+  twitterCard: summary_large_image
+  twitterImage: "https://udzura.jp/slides/2026/fukuoka-year-end-party/og.png"
 author: Uchio Kondo (@udzura)
 layout: poster
 ink: mint
